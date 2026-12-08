@@ -11,15 +11,10 @@ import CustomDropdown, { type DropdownOption } from './CustomDropdown';
 import type { PhantomAffixValue, PhantomFactorSlotValue } from './phantomData';
 import { MAX_FACTOR_LEVEL } from './phantomData';
 import {
-  AFFIX_FIXED_QUALITY,
   AFFIX_QUALITIES,
   affixEffectMarkup,
-  affixInputToValue,
   affixLabel,
   affixQualityName,
-  affixValueToInput,
-  affixWithQuality,
-  clampAffixValue,
   countAffixesLostByLevelChange,
   defaultAffixValue,
   formatAffixValue,
@@ -27,7 +22,9 @@ import {
   getAffixGroup,
   getAffixGroupsForSlot,
   getAffixQualityColor,
-  getAffixQualityRange,
+  getAffixStepId,
+  getAffixStepOptions,
+  affixFromStepId,
   getFactorProfessionId,
   getEmbedSlots,
   getMaxEmbedSlotCount,
@@ -49,6 +46,7 @@ import {
   type GameDataT,
 } from './phantomView';
 import '../equipment/equipment.css';
+import circulateIconUrl from '../../assets/ui/emo_icon_btn_circulate.png';
 
 // 因子スロット(ノード)に装着する因子と、その因子に埋め込む映痕を設定するダイアログ。
 // 構成は装備選択ダイアログに合わせ、左列に因子(プレビュー/選択/レベル/効果)、
@@ -68,6 +66,11 @@ interface PhantomFactorDialogProps {
   /** ヘッダーの切り替えボタンで直接移動できる因子スロット(ツリーに表示中のもの、ツリー順)。 */
   switchSlots: FactorSwitchSlot[];
   onSwitch: (groupId: number) => void;
+  /**
+   * このスロットが因子タイプの選択(2択等)の1つの場合の、もう一方のタイプへの切り替え。
+   * 指定時はプレビュー欄の右端に切り替えボタンを表示する。name は切り替え先のスロット名。
+   */
+  typeSwitch?: { name: string; onSwitch: () => void };
 }
 
 export interface FactorSwitchSlot {
@@ -88,6 +91,7 @@ export default function PhantomFactorDialog({
   onClose,
   switchSlots,
   onSwitch,
+  typeSwitch,
 }: PhantomFactorDialogProps) {
   const { t } = useTranslation();
   const { t: tg } = useTranslation('game-data');
@@ -230,6 +234,17 @@ export default function PhantomFactorDialog({
                     </span>
                   ))}
               </div>
+              {typeSwitch && (
+                <button
+                  type="button"
+                  className="phantom-factor-dialog__type-switch"
+                  onClick={typeSwitch.onSwitch}
+                  title={t('buildPlanner.phantom.factorTypeSwitch', { slot: typeSwitch.name })}
+                  aria-label={t('buildPlanner.phantom.factorTypeSwitch', { slot: typeSwitch.name })}
+                >
+                  <img src={circulateIconUrl} alt="" />
+                </button>
+              )}
             </div>
 
             <div className="equip-details-section">
@@ -327,7 +342,7 @@ export default function PhantomFactorDialog({
                   <SelectDropdown
                     className="phantom-affix-slot__quality"
                     value={affixDefaultQuality}
-                    options={AFFIX_QUALITIES.map((q) => ({
+                    options={[...AFFIX_QUALITIES].reverse().map((q) => ({
                       value: q,
                       label: affixQualityName(t, tg, q),
                       color: getAffixQualityColor(q),
@@ -495,17 +510,8 @@ function AffixSlotEditor({
           />
           {affix && group && (
             <div className="phantom-affix-slot__value-row">
-              <SelectDropdown
-                className="phantom-affix-slot__quality"
-                value={affix.quality}
-                options={group.qualities.map((q) => ({
-                  value: q.quality,
-                  label: affixQualityName(t, tg, q.quality),
-                  color: getAffixQualityColor(q.quality),
-                }))}
-                onChange={(quality) => onChange(affixWithQuality(affix, quality))}
-              />
-              <AffixValueInput affix={affix} onChange={onChange} />
+              <AffixQualityLabel tg={tg} quality={affix.quality} />
+              <AffixValueSelect tg={tg} affix={affix} onChange={onChange} />
             </div>
           )}
         </>
@@ -514,56 +520,65 @@ function AffixSlotEditor({
   );
 }
 
-// 効果値の入力欄。入力中は文字列のまま保持し、確定(フォーカスアウト/Enter)時にその品質の
-// 範囲へ丸める。最高品質(不朽)は1段階のみのため編集不可。
-function AffixValueInput({
+// 選択中の効果値の品質(レアリティ)の表示枠(表示のみ)。全品質名を同じグリッドセルに重ね、
+// 選択中以外を隠すことで、枠の幅を最も長い品質名に合わせて固定する(言語ごとに名前の長さが違うため)。
+function AffixQualityLabel({ tg, quality }: { tg: GameDataT; quality: number }) {
+  const { t } = useTranslation();
+  return (
+    <span
+      className="phantom-affix-slot__quality-label"
+      style={{ color: getAffixQualityColor(quality) }}
+    >
+      {AFFIX_QUALITIES.map((q) => (
+        <span
+          key={q}
+          className="phantom-affix-slot__quality-name"
+          aria-hidden={q !== quality}
+          style={q === quality ? undefined : { visibility: 'hidden' }}
+        >
+          {affixQualityName(t, tg, q)}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// 効果値の選択欄。全品質の段階(データの値)を1つのリストにまとめ、品質ごとに見出しで区切る
+// (最高品質の不朽を先頭に降順)。値を選ぶと品質も決まる。
+function AffixValueSelect({
+  tg,
   affix,
   onChange,
 }: {
+  tg: GameDataT;
   affix: PhantomAffixValue;
   onChange: (affix: PhantomAffixValue) => void;
 }) {
   const { t } = useTranslation();
-  const group = getAffixGroup(affix.group);
-  const unit = group?.unit ?? 'flat';
-  const range = getAffixQualityRange(affix.group, affix.quality);
-  const committed = String(affixValueToInput(unit, affix.value));
-  const [draft, setDraft] = useState<string | null>(null);
-  const readOnly = affix.quality === AFFIX_FIXED_QUALITY;
-
-  const commit = () => {
-    if (draft === null) return;
-    const n = Number(draft);
-    setDraft(null);
-    if (draft.trim() === '' || !Number.isFinite(n)) return;
-    onChange(clampAffixValue(affix, affixInputToValue(unit, n)));
-  };
-
+  const unit = getAffixGroup(affix.group)?.unit ?? 'flat';
+  const options = useMemo(
+    () =>
+      getAffixStepOptions(affix.group).map((st) => ({
+        value: st.id,
+        label: formatAffixValue(unit, st.value),
+        color: getAffixQualityColor(st.quality),
+        group: affixQualityName(t, tg, st.quality),
+      })),
+    [affix.group, unit, t, tg],
+  );
   return (
-    <label className="phantom-affix-slot__value">
-      <input
-        type="number"
-        className="phantom-affix-slot__input"
-        value={draft ?? committed}
-        step={unit === 'percent' ? 0.01 : 1}
-        min={range ? affixValueToInput(unit, range.min) : undefined}
-        max={range ? affixValueToInput(unit, range.max) : undefined}
-        readOnly={readOnly}
-        aria-label={t('buildPlanner.phantom.affixValue')}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') commit();
-        }}
-      />
-      {unit === 'percent' && <span className="phantom-affix-slot__unit">%</span>}
-      {range && (
-        <span className="phantom-affix-slot__range">
-          {range.min === range.max
-            ? formatAffixValue(unit, range.max)
-            : `${formatAffixValue(unit, range.min)} 〜 ${formatAffixValue(unit, range.max)}`}
-        </span>
-      )}
-    </label>
+    <SelectDropdown<number | undefined>
+      className="phantom-affix-slot__value"
+      listClassName="phantom-affix-slot__value-list"
+      value={getAffixStepId(affix)}
+      options={options}
+      placeholder={formatAffixValue(unit, affix.value)}
+      triggerColor={getAffixQualityColor(affix.quality)}
+      title={t('buildPlanner.phantom.affixValue')}
+      onChange={(id) => {
+        const next = id === undefined ? null : affixFromStepId(id);
+        if (next) onChange(next);
+      }}
+    />
   );
 }

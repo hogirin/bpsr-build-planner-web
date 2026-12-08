@@ -13,6 +13,7 @@ import type { PhantomFactorSlotValue, TreeStep } from './phantomData';
 import {
   getActivePhantomNodeIds,
   getDefaultFactorLevel,
+  getVisibleFactorGroupIds,
   MAX_FACTOR_LEVEL,
   stData,
 } from './phantomData';
@@ -35,6 +36,22 @@ interface PhantomNodeConfigProps {
   onToggleNode: (nodeId: number) => void;
   onPhantomNodeSelection: (sameGroupId: number, nodeId: number) => void;
   onPhantomFactorSlot: (groupId: number, value: PhantomFactorSlotValue | null) => void;
+  /** 因子設定ダイアログを開いているスロット(groupId)。右端のバーからも開けるよう親が持つ。 */
+  dialogGroupId: number | null;
+  onDialogGroupIdChange: (groupId: number | null) => void;
+  /**
+   * ノード設定の行を描画せず、因子設定ダイアログ(と付随する確認ダイアログ)だけを描画する。
+   * 右ペインを折りたたんだまま右端のバーから因子設定ダイアログを開く場合に使う。
+   */
+  rowsHidden?: boolean;
+}
+
+// 因子タイプの選択(2択等)の切り替え操作。selected は切り替え前、nodeId は切り替え先のノード。
+interface FactorTypeChange {
+  selected: number;
+  nodeId: number;
+  sameGroupId: number;
+  fromDialog: boolean;
 }
 
 export default function PhantomNodeConfig({
@@ -49,6 +66,9 @@ export default function PhantomNodeConfig({
   onToggleNode,
   onPhantomNodeSelection,
   onPhantomFactorSlot,
+  dialogGroupId,
+  onDialogGroupIdChange: setDialogGroupId,
+  rowsHidden = false,
 }: PhantomNodeConfigProps) {
   const { t } = useTranslation();
   const { t: tg } = useTranslation('game-data');
@@ -130,20 +150,11 @@ export default function PhantomNodeConfig({
 
   // renderRow の各factor系kindが「現在表示中のスロット」として選ぶgroupIdと同じロジック。
   // 一括変更の対象を、画面に見えているスロットだけに絞るために使う。
-  const visibleFactorGroupIds = treeSteps.flatMap((step): number[] => {
-    if (step.kind === 'solo-factor') return [step.nodeIds[0]];
-    if (step.kind === 'choice-factor-type') {
-      return [phantomNodeSelections[step.sameGroupId] ?? step.nodeIds[0]];
-    }
-    if (step.kind === 'path-factor') {
-      const activeIds = step.nodeIds.filter((id) => activeNodeIds.has(id));
-      if (activeIds.length === 0) return [];
-      if (activeIds.length === 1) return activeIds;
-      const storedSel = phantomNodeSelections[step.sameGroupId];
-      return [storedSel !== undefined && activeIds.includes(storedSel) ? storedSel : activeIds[0]];
-    }
-    return [];
-  });
+  const visibleFactorGroupIds = getVisibleFactorGroupIds(
+    treeSteps,
+    phantomNodeSelections,
+    activeNodeIds,
+  );
 
   // 一括変更時は、画面に見えている因子スロットすべてを個々の現在値を無視してこの値に
   // 統一する(装着済みは store 経由、未装着は pendingLevels 経由)。相対的な差分ではなく
@@ -189,9 +200,6 @@ export default function PhantomNodeConfig({
     </div>
   );
 
-  // 因子設定ダイアログを開いているスロット(groupId)。
-  const [dialogGroupId, setDialogGroupId] = useState<number | null>(null);
-
   // 因子スロット本体(全factor系行で共通)。クリックで因子設定ダイアログを開く固定枠。
   // 行のクリック(ノード選択)はバブルさせたままにし、開いたスロットのノードも選択状態にする。
   const renderFactorSlot = (groupId: number) => (
@@ -220,8 +228,77 @@ export default function PhantomNodeConfig({
     );
   };
 
+  // 因子タイプの選択(2択等)の切り替え。切り替え前のスロットに装着していた因子(埋め込んだ映痕を
+  // 含む)は外すため、装着中の場合は確認ダイアログを挟む。fromDialog は因子設定ダイアログの
+  // 切り替えボタンからの操作で、切り替え後はダイアログを切り替え先のスロットの表示に移す
+  // (ノード設定の行のボタンからの操作では、切り替え先のノードを選択状態にする)。
+  const [pendingFactorTypeChange, setPendingFactorTypeChange] = useState<FactorTypeChange | null>(
+    null,
+  );
+  const applyFactorTypeChange = ({
+    selected,
+    nodeId,
+    sameGroupId,
+    fromDialog,
+  }: FactorTypeChange) => {
+    if (nodeId !== selected && phantomFactorSlots[selected]) {
+      onPhantomFactorSlot(selected, null);
+    }
+    onPhantomNodeSelection(sameGroupId, nodeId);
+    if (fromDialog) setDialogGroupId(nodeId);
+    else selectNode(nodeId);
+  };
+  const requestFactorTypeChange = (change: FactorTypeChange) => {
+    if (change.nodeId !== change.selected && phantomFactorSlots[change.selected]) {
+      setPendingFactorTypeChange(change);
+    } else {
+      applyFactorTypeChange(change);
+    }
+  };
+
+  // 因子スロット(groupId)が因子タイプ選択(choice-factor-type、または path-factor の複数アクティブ)の
+  // 選択肢の1つであれば、その選択肢一覧と sameGroupId を返す(行の描画 renderRow と同じ判定)。
+  const findFactorTypeChoice = (groupId: number) => {
+    for (const step of treeSteps) {
+      if (!step.nodeIds.includes(groupId)) continue;
+      if (step.kind === 'choice-factor-type') {
+        return { nodeIds: step.nodeIds, sameGroupId: step.sameGroupId };
+      }
+      if (step.kind === 'path-factor') {
+        const activeIds = step.nodeIds.filter((id) => activeNodeIds.has(id));
+        if (activeIds.length > 1 && activeIds.includes(groupId)) {
+          return { nodeIds: activeIds, sameGroupId: step.sameGroupId };
+        }
+      }
+      return null;
+    }
+    return null;
+  };
+
+  // 因子設定ダイアログの「もう一方の因子タイプへ切り替え」ボタン。選択肢の次のノードへ切り替え、
+  // ダイアログもそのスロットの表示に移る(選択肢が3つ以上あれば順番に巡回する)。
+  const dialogTypeChoice = dialogGroupId != null ? findFactorTypeChoice(dialogGroupId) : null;
+  const dialogTypeSwitch =
+    dialogGroupId != null && dialogTypeChoice
+      ? (() => {
+          const { nodeIds, sameGroupId } = dialogTypeChoice;
+          const next = nodeIds[(nodeIds.indexOf(dialogGroupId) + 1) % nodeIds.length];
+          return {
+            name: tg(`seasonTalents.intermediateSlots.${next}`),
+            onSwitch: () =>
+              requestFactorTypeChange({
+                selected: dialogGroupId,
+                nodeId: next,
+                sameGroupId,
+                fromDialog: true,
+              }),
+          };
+        })()
+      : undefined;
+
   // 因子タイプ選択ボタン群 + 選択中タイプの因子スロット
-  // (choice-factor-type / path-factor 複数アクティブ)。選択変更時は旧スロットの因子をクリアする。
+  // (choice-factor-type / path-factor 複数アクティブ)。選択変更時は旧スロットの因子をクリアする
+  // (装着中なら確認してから)。
   // ボタン自体は行全体のクリック(選択中タイプのノードを選択)とは別に、クリックしたタイプへの
   // 切り替えを担うため stopPropagation で行のクリックハンドラへのバブルを止める。
   const renderFactorTypeChoice = (nodeIds: number[], selected: number, sameGroupId: number) => (
@@ -239,11 +316,7 @@ export default function PhantomNodeConfig({
               className={`phantom-choice-btn${selected === nodeId ? ' phantom-choice-btn--active' : ''}${selectedNodeId === nodeId ? ' phantom-choice-btn--highlight' : ''}${isLocked(nodeId) ? ' phantom-config-locked' : ''}`}
               onClick={(e) => {
                 e.stopPropagation();
-                if (nodeId !== selected && phantomFactorSlots[selected]) {
-                  onPhantomFactorSlot(selected, null);
-                }
-                onPhantomNodeSelection(sameGroupId, nodeId);
-                selectNode(nodeId);
+                requestFactorTypeChange({ selected, nodeId, sameGroupId, fromDialog: false });
               }}
             >
               {iconSrc && <img src={iconSrc} className="phantom-choice-btn-icon" alt="" />}
@@ -391,9 +464,8 @@ export default function PhantomNodeConfig({
     );
   };
 
-  return (
-    <div className="phantom-node-config">
-      {treeSteps.map((step, idx) => renderRow(step, idx))}
+  const dialogs = (
+    <>
       {dialogGroupId != null && (
         <PhantomFactorDialog
           groupId={dialogGroupId}
@@ -412,6 +484,7 @@ export default function PhantomNodeConfig({
             factor: phantomFactorSlots[gid] ?? null,
           }))}
           onSwitch={setDialogGroupId}
+          typeSwitch={dialogTypeSwitch}
         />
       )}
       {pendingFactorSwap && (
@@ -438,6 +511,25 @@ export default function PhantomNodeConfig({
           onCancel={() => setPendingFactorSwap(null)}
         />
       )}
+      {pendingFactorTypeChange && (
+        <ConfirmDialog
+          message={t('buildPlanner.phantom.factorTypeSwitchResetMsg', {
+            from: tg(`seasonTalents.intermediateSlots.${pendingFactorTypeChange.selected}`),
+            factor: factorShortName(
+              tg,
+              phantomFactorSlots[pendingFactorTypeChange.selected]?.classKey ?? '',
+            ),
+            to: tg(`seasonTalents.intermediateSlots.${pendingFactorTypeChange.nodeId}`),
+          })}
+          confirmLabel={t('buildPlanner.phantom.factorTypeSwitchConfirm')}
+          onConfirm={() => {
+            applyFactorTypeChange(pendingFactorTypeChange);
+            setPendingFactorTypeChange(null);
+          }}
+          cancelLabel={t('buildPlanner.confirmCancel')}
+          onCancel={() => setPendingFactorTypeChange(null)}
+        />
+      )}
       {pendingBulkLevelDown && (
         <ConfirmDialog
           message={t('buildPlanner.phantom.affixLossOnLevelDownMsg', {
@@ -453,6 +545,14 @@ export default function PhantomNodeConfig({
           onCancel={() => setPendingBulkLevelDown(null)}
         />
       )}
+    </>
+  );
+
+  if (rowsHidden) return dialogs;
+  return (
+    <div className="phantom-node-config">
+      {treeSteps.map((step, idx) => renderRow(step, idx))}
+      {dialogs}
     </div>
   );
 }

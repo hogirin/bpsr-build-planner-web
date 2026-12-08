@@ -8,6 +8,10 @@
   "mobileNotice": {
     "body": "在智能手機上，部分功能可能無法正常使用。若要使用全部功能，建議在電腦端瀏覽本站。",
     "rotateHint": "將屏幕橫放會更方便操作。",
+    "installHint": "透過瀏覽器的「加入主畫面」啟動後，可在沒有網址列的全螢幕模式下顯示。在 Android 裝置上，也可以透過畫面右上角的按鈕切換為全螢幕顯示。",
+    "enterFullscreen": "全螢幕顯示",
+    "exitFullscreen": "結束全螢幕",
+    "installedStorageNote": "從主畫面啟動時，iPhone 等部分裝置會與瀏覽器分開保存資料，因此在瀏覽器中保存的構築方案不會顯示。如需繼續使用，請在瀏覽器中導出構築方案，然後在此處導入。",
     "close": "關閉"
   },
   "footer": {
@@ -61,6 +65,10 @@
   "buildPlanner": {
     "collapsePanel": "收起角色面板",
     "expandPanel": "展開角色面板",
+    "sideDock": {
+      "expand": "開啟操作選單",
+      "collapse": "關閉操作選單"
+    },
     "resetPlan": "重置當前構築",
     "buildPlanPlaceholder": "構築方案名稱",
     "seasonBadge": "Season 4",
@@ -139,6 +147,24 @@
     "equipLevel": "裝備Lv.{{level}}",
     "perfectline": "完成度",
     "refineLevel": "精煉等級",
+    "equipLevelBulk": {
+      "openButton": "裝備等級批量修改",
+      "title": "裝備等級批量修改",
+      "tierLabel": "批量修改為",
+      "tierPlaceholder": "請選擇",
+      "keep": "不修改",
+      "reset": "恢復為不修改",
+      "empty": "未裝備",
+      "apply": "套用",
+      "confirmOverwrite": "已選擇的修改後裝備將被覆蓋。確定嗎？",
+      "tiers": {
+        "lv320": "Lv320",
+        "lv340": "Lv340",
+        "lv360": "Lv360",
+        "lv340raid": "Lv340 團本",
+        "lv360raid": "Lv360 團本"
+      }
+    },
     "refineBulk": {
       "openButton": "精煉等級批量修改",
       "title": "精煉等級批量修改",
@@ -439,6 +465,7 @@
       "enabledOn": "啟用",
       "enabledOff": "禁用",
       "enabledLockedTitle": "所選樹尚未解鎖，無法開啟",
+      "enabledNoTemplateTitle": "選擇心相投影後即可開啟",
       "disabledNotice": "心相投影已禁用，各節點效果不會反映到屬性中",
       "resetTooltip": "點擊重置",
       "tabTitleDisabled": "心相投影樹已禁用",
@@ -461,6 +488,10 @@
         "routeLocked": "未解鎖"
       },
       "factorDialogTitle": "因子設定 - {{slot}}",
+      "factorSettingsButton": "因子設定",
+      "factorTypeSwitch": "切換為「{{slot}}」",
+      "factorTypeSwitchResetMsg": "「{{from}}」中裝備的因子「{{factor}}」及映痕設定將被重設。是否切換為「{{to}}」？",
+      "factorTypeSwitchConfirm": "切換",
       "factorSelect": "因子",
       "factorLevel": "因子等級",
       "factorTypeLabel": "因子類型: {{type}}",

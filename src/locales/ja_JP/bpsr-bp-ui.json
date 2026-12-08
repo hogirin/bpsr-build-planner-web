@@ -8,6 +8,10 @@
   "mobileNotice": {
     "body": "スマートフォンでは一部機能が正しく動作しない場合があります。すべての機能を利用するには、PC版サイトでの閲覧をおすすめします。",
     "rotateHint": "画面を横向きにすると操作しやすくなります。",
+    "installHint": "ブラウザの「ホーム画面に追加」から起動すると、アドレスバーのない全画面で表示できます。Android端末では画面右上のボタンで全画面表示に切り替えることもできます。",
+    "enterFullscreen": "全画面表示",
+    "exitFullscreen": "全画面表示を終了",
+    "installedStorageNote": "ホーム画面から起動した場合、iPhone等の一部の端末ではブラウザとは別にデータが保存されるため、ブラウザで保存したビルドプランは表示されません。引き続き使う場合は、ブラウザ側でビルドプランをエクスポートし、こちらでインポートしてください。",
     "close": "閉じる"
   },
   "footer": {
@@ -61,6 +65,10 @@
   "buildPlanner": {
     "collapsePanel": "キャラクターパネルを折りたたむ",
     "expandPanel": "キャラクターパネルを展開",
+    "sideDock": {
+      "expand": "操作メニューを開く",
+      "collapse": "操作メニューを閉じる"
+    },
     "resetPlan": "現在のビルドをリセット",
     "buildPlanPlaceholder": "ビルドプラン名",
     "seasonBadge": "Season 4",
@@ -139,6 +147,24 @@
     "equipLevel": "装備Lv.{{level}}",
     "perfectline": "完成度",
     "refineLevel": "精錬レベル",
+    "equipLevelBulk": {
+      "openButton": "装備レベル一括変更",
+      "title": "装備レベル一括変更",
+      "tierLabel": "一括変更先",
+      "tierPlaceholder": "選択してください",
+      "keep": "変更しない",
+      "reset": "変更しないに戻す",
+      "empty": "未装備",
+      "apply": "反映",
+      "confirmOverwrite": "選択済みの変更後の装備は上書きされます。よろしいですか？",
+      "tiers": {
+        "lv320": "Lv320",
+        "lv340": "Lv340",
+        "lv360": "Lv360",
+        "lv340raid": "Lv340 レイド",
+        "lv360raid": "Lv360 レイド"
+      }
+    },
     "refineBulk": {
       "openButton": "精錬Lv一括変更",
       "title": "精錬Lv一括変更",
@@ -424,6 +450,13 @@
       "collapsePane": "詳細ペインを折りたたむ",
       "expandPane": "詳細ペインを展開",
       "level": "祈願レベル",
+      "levelSchedule": {
+        "button": "祈願レベルの上限解放スケジュール",
+        "title": "祈願レベルの上限解放スケジュール",
+        "seasonStart": "シーズン開始時",
+        "current": "現在",
+        "note": "日時は日本時間です。"
+      },
       "template": "心相投影",
       "templatePlaceholder": "未選択",
       "templateSelectPrompt": "心相投影を選択してください",
@@ -439,6 +472,7 @@
       "enabledOn": "有効",
       "enabledOff": "無効",
       "enabledLockedTitle": "選択中のツリーが未開放のためONにできません",
+      "enabledNoTemplateTitle": "心相投影を選択するとONにできます",
       "disabledNotice": "心相投影が無効なため、各ノード効果はステータスへ反映されません",
       "resetTooltip": "クリックでリセット",
       "tabTitleDisabled": "心相投影ツリーが無効です",
@@ -461,6 +495,10 @@
         "routeLocked": "未開放"
       },
       "factorDialogTitle": "因子の設定 - {{slot}}",
+      "factorSettingsButton": "因子の設定",
+      "factorTypeSwitch": "「{{slot}}」に切り替え",
+      "factorTypeSwitchResetMsg": "「{{from}}」に装着している因子「{{factor}}」と映痕の設定がリセットされます。「{{to}}」に切り替えますか？",
+      "factorTypeSwitchConfirm": "切り替える",
       "factorSelect": "因子",
       "factorLevel": "因子レベル",
       "factorTypeLabel": "因子タイプ: {{type}}",

@@ -184,10 +184,18 @@
   padding: 16px;
 }
 
-/* パネル最上部の操作行(右寄せ。精錬Lv一括変更ボタン) */
+/* 縦幅が足りない画面では操作行を右端のDock(SideDock)へ移すため、そのバーの幅だけ
+   右の余白を広げて装備スロットと重ならないようにする。 */
+.equipment-panel:has(> .side-dock--docked) {
+  padding-right: 48px;
+}
+
+/* パネル最上部の操作行(右寄せ。精錬Lv一括変更ボタン)。縦幅が足りない画面では
+   SideDockが右端のDockに切り替え、この行は無くなる。 */
 .equipment-panel__toolbar {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -219,10 +227,22 @@
 }
 
 /* スマホ幅では武器スロット(250px固定)+装備グリッドを縮めきれないため、本来の
-   最小幅を確保したうえで.build-planner__content側の横スクロールに委ねる。 */
+   最小幅を確保したうえで.build-planner__content側の横スクロールに委ねる。
+   最小幅は余白込み(border-box)で数える。縦幅が足りない画面では右端のDockの分だけ右の余白が
+   広がるため、余白を含めないと幅740px程度の横画面で最小幅が表示領域を超え、Dockが画面外に
+   はみ出してしまう。 */
 @media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
   .equipment-panel {
+    box-sizing: border-box;
     min-width: 640px;
+  }
+}
+
+/* 横画面では表示領域の幅がほぼ640px前後(iPhone SE等の667px幅)でもはみ出さないよう、
+   最小幅を表示領域の幅までに抑える(縦画面は従来どおり横スクロールに委ねる)。 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .equipment-panel {
+    min-width: min(640px, 100%);
   }
 }
 
@@ -483,6 +503,84 @@
   text-align: right;
 }
 
+/* スマホ幅・縦幅が足りない画面では、スロットが小さく精錬レベル(見出し+値)が装備名等に
+   押し出されて隠れてしまうことがあるため、
+   - 精錬レベルは常に残し(縮めない)、収まらない分は部位名・装備名の側を詰める
+   - 装備名は1行にして、収まらない分は省略する
+   - 精錬レベルの見出しは少し小さくして1行に収める
+   - スロット自体の高さが小さい場合(下段のアクセサリー類、縦幅の狭い画面の上段)は、精錬レベル欄を
+     スロットの右端まで広げて見出しと値を1行に並べる。装備アイコンと重なるため背景を濃くする。 */
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
+  .equipment-slot__top {
+    flex-shrink: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .equipment-slot__name {
+    max-width: calc(100% - 20px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .equipment-slot__button .equipment-slot__refine {
+    flex-shrink: 0;
+  }
+
+  .equipment-slot__refine-label {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  @container (max-height: 135px) {
+    .equipment-slot__label {
+      padding: 4px 6px;
+    }
+
+    .equipment-slot__button .equipment-slot__refine {
+      width: auto;
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 2px 6px 3px;
+      background: rgba(34, 34, 43, 0.8);
+    }
+
+    /* 幅も足りない場合は値(数値)を優先して残し、見出しの側を省略する */
+    .equipment-slot__refine-label {
+      min-width: 0;
+      padding: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 12px;
+    }
+
+    .equipment-slot__refine-value {
+      flex-shrink: 0;
+      padding: 0;
+      font-size: 18px;
+      line-height: 1.1;
+    }
+  }
+
+  @container (max-height: 135px) and (max-width: 100px) {
+    .equipment-slot__refine-label {
+      font-size: 11px;
+    }
+  }
+
+  /* 下段のアクセサリー類等、部位名と精錬レベルだけで埋まる高さのスロットでは、装備Lv・装備名を
+     表示しきれず上端だけが見切れて残るため表示しない(装備アイコン・枠の色で装着はわかる)。 */
+  @container (max-height: 80px) {
+    .equipment-slot__item-level,
+    .equipment-slot__name {
+      display: none;
+    }
+  }
+}
+
 /* Equipment slot picker dialog (DraggableDialogをベースに拡張) */
 .draggable-dialog.equipment-dialog--wide {
   min-width: min(1200px, 100%);
@@ -490,22 +588,6 @@
   min-height: 65vh;
   max-height: 92vh;
   overflow: hidden;
-}
-
-/* スマホ幅では4カラム構成を横に収めきれないため、画面全面のフルスクリーン
-   ダイアログにしたうえで、各カラムを縦積み(1本のスクロール)に組み替える。 */
-@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
-  .draggable-dialog.equipment-dialog--wide {
-    position: fixed;
-    inset: 0;
-    width: auto;
-    height: auto;
-    max-width: none;
-    max-height: none;
-    min-width: 0;
-    min-height: 0;
-    border-radius: 0;
-  }
 }
 
 /* ヘッダーの部位切り替えボタン(閉じるボタンの左に並ぶ) */
@@ -888,29 +970,6 @@
   margin: 0 0 2px 0;
 }
 
-.equip-bt-selector {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.equip-bt-selector__label {
-  font-size: 11px;
-  color: #8a8a96;
-  white-space: nowrap;
-}
-
-.equip-bt-selector__select {
-  background: #1e1e28;
-  color: #e8e6e1;
-  border: 1px solid #3a3a4a;
-  border-radius: 4px;
-  font-size: 11px;
-  padding: 2px 4px;
-  cursor: pointer;
-}
-
 .equip-details-section__placeholder {
   font-size: 12px;
   margin: 0;
@@ -1129,12 +1188,14 @@
 }
 
 /* スマホ幅の縦積みレイアウトでは横幅いっぱいのプレビューが大きすぎるため、
-   縦横比(1:1)を維持したまま半分のサイズに縮小して中央寄せする(width/
-   padding-bottomはどちらも親要素の幅基準の%のため、同じ値にすると正方形を維持できる)。 */
+   固定サイズの正方形に縮小して中央寄せする。親要素の幅基準(%)にすると、
+   横画面では幅が広い一方で高さが低いため、プレビューだけで画面の高さを
+   超えてしまう(915x412で約440px四方になっていた)。 */
 @media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
   .equip-preview-box {
-    width: 50%;
-    padding-bottom: 50%;
+    width: 128px;
+    height: 128px;
+    padding-bottom: 0;
     margin: 0 auto;
   }
 }
@@ -1362,4 +1423,152 @@
   min-width: 0;
   font-size: 13px;
   color: #c8c6d1;
+}
+
+/* ---- 装備レベル一括変更ダイアログ ---- */
+
+.draggable-dialog.equip-level-bulk-dialog {
+  width: min(640px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+/* 絞り込み(折りたたみ)。一括変更先の下に、左端を変更後のドロップダウンの列に揃えて置く。 */
+.equip-level-bulk-dialog__filters {
+  grid-column: 4;
+  min-width: 0;
+  margin-bottom: 6px;
+}
+
+/* 部位アイコン | 現在の装備 | → | 変更後 の4列。一括変更先は変更後の列の上に置く。 */
+.equip-level-bulk-dialog__grid {
+  display: grid;
+  grid-template-columns: 28px 220px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.equip-level-bulk-dialog__tier-label {
+  grid-column: 1 / 4;
+  justify-self: end;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #c8c6d1;
+}
+
+.equip-level-bulk-dialog__tier {
+  grid-column: 4;
+  margin-bottom: 6px;
+}
+
+.equip-level-bulk-dialog__row {
+  display: contents;
+}
+
+.equip-level-bulk-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.refine-bulk-dialog__apply:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.equip-level-bulk-dialog__slot-icon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.equip-level-bulk-dialog__slot-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 現在の装備名: 編集できない入力欄のような枠。全部位で同じ幅にし、はみ出た分は省略表示。 */
+.equip-level-bulk-dialog__current {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  background: #1a1a22;
+  border: 1px solid #33333d;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #8a8a99;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 変更後を「変更しない」に戻すボタン(→)。 */
+.equip-level-bulk-dialog__reset {
+  padding: 2px 6px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: #8a8a99;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.equip-level-bulk-dialog__reset:hover:not(:disabled) {
+  border-color: #f4a13a;
+  color: #f4a13a;
+}
+
+.equip-level-bulk-dialog__reset:disabled {
+  color: #4a4a56;
+  cursor: default;
+}
+
+.equip-level-bulk-dialog__target {
+  min-width: 0;
+}
+
+.equip-level-bulk-dialog__target-list {
+  font-size: 13px;
+}
+
+/* 装備名の前に添える装備Lv。 */
+.equip-level-bulk-dialog__lv {
+  margin-right: 6px;
+  color: #9a9aab;
+  font-size: 12px;
+}
+
+/* Lvの区切り(選択不可)は小さめにし、区切り以降の選択肢を字下げして区別する
+   (区切りより前の「変更しない」は字下げしない)。 */
+.equip-level-bulk-dialog__target-list .select-dropdown__group,
+.dropdown-sheet .dropdown-sheet__list.equip-level-bulk-dialog__target-list .select-dropdown__group {
+  font-size: 0.82em;
+}
+
+.equip-level-bulk-dialog__target-list .select-dropdown__group ~ .select-dropdown__option {
+  padding-left: 22px;
+}
+
+.dropdown-sheet
+  .dropdown-sheet__list.equip-level-bulk-dialog__target-list
+  .select-dropdown__group
+  ~ .select-dropdown__option {
+  padding-left: 28px;
+}
+
+@media (max-width: 600px) {
+  .equip-level-bulk-dialog__grid {
+    grid-template-columns: 28px 140px auto minmax(0, 1fr);
+  }
+}
+
+/* 装着効果のグレード(通常/精/極)のトグル。右寄せで、3つのボタンを同じ幅に揃える。 */
+.equip-enchant-grade {
+  justify-content: flex-end;
+}
+
+.equip-enchant-grade .toggle-chip {
+  min-width: 44px;
+  text-align: center;
 }

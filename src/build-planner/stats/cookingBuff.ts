@@ -2,6 +2,7 @@ import type { Profession } from '../profession';
 import type { CookingBuffState, StatCorrectionEntry, StatId } from '../types';
 import { STAT_CORRECTION_ADD_LIMIT, STAT_CORRECTION_ADD_LIMIT_MAX_HP } from '../types';
 import { STAT_SEASON_CONSTANT } from './seasonConstants';
+import type { TalentHasteExcessAtkBonus } from './attrMaps';
 
 // イベントバフのメインステータス加算量の既定値(旧・海風の宴の固定効果量を踏襲)。
 export const DEFAULT_EVENT_BUFF_VALUE = 500;
@@ -141,6 +142,9 @@ export interface CookingAdjustment {
   statId: StatId;
   multiplier?: number;
   addend?: number;
+  // 最終%表示値への乗算の結果を加算値に換算したもの(最終値 × (乗算係数 - 1))。最終値への
+  // 適用はaddendと同じ加算だが、内訳ではcookingBonusとは別枠(finalMultiplierBonus)に積む。
+  finalMultiplierAddend?: number;
 }
 
 // 適応力(乗算)→料理攻撃力(加算)→鼓舞(複数statへの加算)→アビリティ(二段増幅、実数値が
@@ -149,7 +153,8 @@ export interface CookingAdjustment {
 // 判定基準が異なる点に注意(2026-08-05不具合報告で判明): 二段増幅はゲーム内が収益逓減曲線
 // 適用前の実数値(highestOfFiveRawStats、%変換前の装備等由来の実数値。ファストはagility変換
 // 込みのhasteReal)で判定するのに対し、HP変動(パワーコア)はfinalStatsのスクラッチコピー
-// (working、それ以前の調整が適用済みの最終%表示値)で判定する。呼び出し側はこのリストを
+// (working、それ以前の調整が適用済みの最終%表示値)で判定する。ステ補正の後、最後に
+// アビリティの最終%乗算(例: 「追撃の風・右刃」会心×1.12)を適用する。呼び出し側はこのリストを
 // 自身の出力形(実数値 / StatBreakdownEntryの multiplier・cookingBonus)に適用するだけでよい。
 export function computeCookingAdjustmentResult(
   finalStats: Record<StatId, number>,
@@ -166,6 +171,11 @@ export function computeCookingAdjustmentResult(
   statCorrections: Partial<Record<StatId, StatCorrectionEntry>> = {},
   // 料理の精鋭ダメージによる汎用ダメージアップ(damageBonus、"100=1%")。
   cookingDamageBonus = 0,
+  // アビリティによる最終%表示値への乗算係数(単位: 1/10000、ステータスごとに加算済み)。
+  // HP変動・ステ補正まですべて適用済みの最終値に×(1 + value/10000)する(2026-11-28実測)。
+  finalPctMultiplierBonus: Partial<Record<StatId, number>> = {},
+  // アビリティによる、最終ファスト%の閾値超過分に応じた攻撃力最終値への加算(例: 「臣狼の爪」)。
+  hasteExcessAtkBonuses: TalentHasteExcessAtkBonus[] = [],
 ): { adjustments: CookingAdjustment[]; highestRawTarget: StatId | null; lifeWaveTarget: StatId | null; lifeWaveCandidateTarget: StatId } {
   const adjustments: CookingAdjustment[] = [];
   const working = { ...finalStats };
@@ -217,6 +227,28 @@ export function computeCookingAdjustmentResult(
     if (entry.finalValue === 0) continue;
     working[statId] += entry.finalValue;
     adjustments.push({ statId, addend: entry.finalValue });
+  }
+
+  for (const [statId, value] of Object.entries(finalPctMultiplierBonus) as [StatId, number][]) {
+    if (value === 0) continue;
+    const finalMultiplierAddend = working[statId] * (value / 10000);
+    working[statId] += finalMultiplierAddend;
+    adjustments.push({ statId, finalMultiplierAddend });
+  }
+
+  // 最終ファスト%の閾値超過分1%につき攻撃力+N%(例: ディバインアーチャー「臣狼の爪」35%超過分
+  // 1%につき+0.2%)。料理の攻撃力加算と同じく攻撃力最終値への加算で、適応力等の攻撃力アップ系
+  // バフは乗らない。ファスト%はここまでの調整(HP変動・ステ補正等)適用済みの最終値、加算量の
+  // 基準は料理系の調整を含まない最終攻撃力(finalStats)。攻撃力の表示に合わせて整数に切り捨てる。
+  for (const b of hasteExcessAtkBonuses) {
+    const excess = working.haste - b.thresholdPercent;
+    if (excess <= 0) continue;
+    const addend = Math.floor(
+      (finalStats[cookingAtkStatId] * b.atkPercentPerHastePercent * excess) / 100,
+    );
+    if (addend === 0) continue;
+    working[cookingAtkStatId] += addend;
+    adjustments.push({ statId: cookingAtkStatId, addend });
   }
 
   return { adjustments, highestRawTarget, lifeWaveTarget, lifeWaveCandidateTarget };

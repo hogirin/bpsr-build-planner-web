@@ -47096,11 +47096,70 @@
       "activeEffectParams": [
         [
           "Class Skills CD Boost",
-          []
+          [
+            {
+              "r": [
+                "12%",
+                "12.48%",
+                "12.96%",
+                "14.4%",
+                "14.88%",
+                "15.36%",
+                "16.8%"
+              ]
+            }
+          ]
         ],
         [
           "Haste bonus",
-          []
+          [
+            {
+              "r": [
+                "7%",
+                "7.28%",
+                "7.56%",
+                "8.4%",
+                "8.68%",
+                "8.96%",
+                "9.8%"
+              ]
+            },
+            "+",
+            {
+              "l": [
+                "400",
+                "404",
+                "408",
+                "412",
+                "416",
+                "420",
+                "424",
+                "428",
+                "433",
+                "437",
+                "441",
+                "445",
+                "449",
+                "453",
+                "457",
+                "462",
+                "466",
+                "470",
+                "474",
+                "478",
+                "482",
+                "486",
+                "491",
+                "495",
+                "499",
+                "503",
+                "507",
+                "511",
+                "515",
+                "520"
+              ]
+            }
+          ]
         ],
         [
           "Duration",
@@ -47198,7 +47257,54 @@
       "activeEffectParams": [
         [
           "Crit Bonus",
-          []
+          [
+            {
+              "r": [
+                "14%",
+                "14.56%",
+                "15.12%",
+                "16.8%",
+                "17.36%",
+                "17.92%",
+                "19.6%"
+              ]
+            },
+            "+",
+            {
+              "l": [
+                "800",
+                "808",
+                "816",
+                "824",
+                "833",
+                "841",
+                "849",
+                "857",
+                "866",
+                "874",
+                "882",
+                "891",
+                "899",
+                "907",
+                "915",
+                "924",
+                "932",
+                "940",
+                "948",
+                "957",
+                "965",
+                "973",
+                "982",
+                "990",
+                "998",
+                "1006",
+                "1015",
+                "1023",
+                "1031",
+                "1040"
+              ]
+            }
+          ]
         ],
         [
           "Duration",
@@ -60635,12 +60741,12 @@
         [
           "DMG per hit",
           [
-            "{*skillpara.damageMerge({110022410104},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({110022410104},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({110022410104},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({110022410104},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({110022410104},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({110022410104},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({110022410104},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({110022410104},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({110022410104},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({110022410104},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({110022410104},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({110022410104},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({110022410104},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({110022410104},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({110022410104},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({110022410104},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({110022410104},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({110022410104},{1}, \"PVEStunnedDamage\",\"un\")*})"
+            "88% ATK/MATK+8 (Resilience Break:16)",
+            "101.2% ATK/MATK+8 (Resilience Break:16)",
+            "114.4% ATK/MATK+8 (Resilience Break:16)",
+            "127.6% ATK/MATK+8 (Resilience Break:16)",
+            "140.8% ATK/MATK+8 (Resilience Break:16)",
+            "154% ATK/MATK+8 (Resilience Break:16)"
           ]
         ],
         [
@@ -60681,12 +60787,12 @@
         [
           "Total DMG",
           [
-            "{*skillpara.damageMerge({111230410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111230410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:100)",
-            "{*skillpara.damageMerge({111230410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111230410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:100)",
-            "{*skillpara.damageMerge({111230410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111230410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:100)",
-            "{*skillpara.damageMerge({111230410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111230410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:100)",
-            "{*skillpara.damageMerge({111230410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111230410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:100)",
-            "{*skillpara.damageMerge({111230410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111230410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:100)"
+            "525% ATK/MATK+52 (Resilience Break:100)",
+            "564.37% ATK/MATK+52 (Resilience Break:100)",
+            "603.74% ATK/MATK+52 (Resilience Break:100)",
+            "721.87% ATK/MATK+52 (Resilience Break:100)",
+            "761.25% ATK/MATK+52 (Resilience Break:100)",
+            "800.62% ATK/MATK+52 (Resilience Break:100)"
           ]
         ],
         [
@@ -64646,34 +64752,34 @@
         [
           "DMG Boost",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "5%",
+            "6%",
+            "7%",
+            "8%",
+            "9%",
+            "10%"
           ]
         ],
         [
           "Extra DMG Boost",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "3%",
+            "3.6%",
+            "4.2%",
+            "4.8%",
+            "5.4%",
+            "6%"
           ]
         ],
         [
           "Total DMG Boost Limit",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "20%",
+            "24%",
+            "28%",
+            "32%",
+            "36%",
+            "40%"
           ]
         ],
         [
@@ -64737,34 +64843,34 @@
         [
           "Crit Bonus",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "6%+28000",
+            "7.2%+33600",
+            "8.4%+39200",
+            "9.6%+44800",
+            "10.8%+50400",
+            "12%+56000"
           ]
         ],
         [
           "Excess Crit to Crit DMG Conversion Rate",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "20%",
+            "24%",
+            "28%",
+            "32%",
+            "36%",
+            "40%"
           ]
         ],
         [
           "Crit DMG Limit",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "12%",
+            "14.4%",
+            "16.8%",
+            "19.2%",
+            "21.6%",
+            "24%"
           ]
         ],
         [
@@ -65460,12 +65566,12 @@
         [
           "CD Decrease Per Cast",
           [
-            "5%",
-            "6%",
-            "7%",
-            "8%",
-            "9%",
-            "10%"
+            "0.5s",
+            "0.6s",
+            "0.7s",
+            "0.8s",
+            "0.9s",
+            "1s"
           ]
         ],
         [
@@ -65762,12 +65868,12 @@
         [
           "Celestial Spirit Guard ATK Reduction",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "3%",
+            "3.6%",
+            "4.2%",
+            "4.8%",
+            "5.4%",
+            "6%"
           ]
         ],
         [
@@ -65953,23 +66059,23 @@
         [
           "Fire Dragon's Roar CD Reduction",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
-          ]
-        ],
-        [
-          "Fire Dragon's Roar Element Bonus",
-          [
             "25%",
             "25%",
             "25%",
             "32.5%",
             "32.5%",
             "40%"
+          ]
+        ],
+        [
+          "Fire Dragon's Roar Element Bonus",
+          [
+            "56.2%",
+            "56.2%",
+            "56.2%",
+            "73%",
+            "73%",
+            "89.9%"
           ]
         ],
         [
@@ -66008,23 +66114,23 @@
         [
           "Total DMG",
           [
-            "{*skillpara.damageMerge({1102701410102},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+150 (Resilience Break:100)",
-            "{*skillpara.damageMerge({1102701410102},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+150 (Resilience Break:100)",
-            "{*skillpara.damageMerge({1102701410102},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+150 (Resilience Break:100)",
-            "{*skillpara.damageMerge({1102701410102},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+150 (Resilience Break:100)",
-            "{*skillpara.damageMerge({1102701410102},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+150 (Resilience Break:100)",
-            "{*skillpara.damageMerge({1102701410102},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+150 (Resilience Break:100)"
+            "1500% ATK/MATK+150 (Resilience Break:100)",
+            "1725% ATK/MATK+150 (Resilience Break:100)",
+            "1950% ATK/MATK+150 (Resilience Break:100)",
+            "2175% ATK/MATK+150 (Resilience Break:100)",
+            "2400% ATK/MATK+150 (Resilience Break:100)",
+            "2625% ATK/MATK+150 (Resilience Break:100)"
           ]
         ],
         [
           "Percentage Increase",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "50%",
+            "60%",
+            "70%",
+            "80%",
+            "90%",
+            "100%"
           ]
         ],
         [
@@ -66077,45 +66183,45 @@
         [
           "Total DMG",
           [
-            "{*skillpara.damageMerge({1102800410101},{2}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({1102800410101},{2}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({1102800410101},{2}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({1102800410101},{2}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({1102800410101},{2}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({1102800410101},{2}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({1102800410101},{2}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({1102800410101},{2}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({1102800410101},{2}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({1102800410101},{2}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({1102800410101},{2}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({1102800410101},{2}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({1102800410101},{2}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({1102800410101},{2}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({1102800410101},{2}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({1102800410101},{2}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({1102800410101},{2}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({1102800410101},{2}, \"PVEStunnedDamage\",\"un\")*})"
+            "1500% ATK/MATK+150 (Resilience Break:100)",
+            "1725% ATK/MATK+150 (Resilience Break:100)",
+            "1950% ATK/MATK+150 (Resilience Break:100)",
+            "2175% ATK/MATK+150 (Resilience Break:100)",
+            "2400% ATK/MATK+150 (Resilience Break:100)",
+            "2625% ATK/MATK+150 (Resilience Break:100)"
           ]
         ],
         [
           "Luck Bonus",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "5%",
+            "6%",
+            "7%",
+            "8%",
+            "9%",
+            "10%"
           ]
         ],
         [
           "Luck Effect Crit Rate increased",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "35%",
+            "42%",
+            "49%",
+            "56%",
+            "63%",
+            "70%"
           ]
         ],
         [
           "Reduced each time",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "5.25%",
+            "6.3%",
+            "7.35%",
+            "8.4%",
+            "9.45%",
+            "10.5%"
           ]
         ],
         [
@@ -66179,23 +66285,23 @@
         [
           "Increases All-Element ATK based on a percentage of ATK",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "0.6%",
+            "0.72%",
+            "0.84%",
+            "0.96%",
+            "1.08%",
+            "1.2%"
           ]
         ],
         [
           "Class Skills CD Boost",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "15%",
+            "18%",
+            "21%",
+            "24%",
+            "27%",
+            "30%"
           ]
         ],
         [
@@ -66248,34 +66354,34 @@
         [
           "Total DMG",
           [
-            "{*skillpara.damageMerge({1103001410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({1103001410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({1103001410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({1103001410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({1103001410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({1103001410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({1103001410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({1103001410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({1103001410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({1103001410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({1103001410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({1103001410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({1103001410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({1103001410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({1103001410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({1103001410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({1103001410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({1103001410101},{1}, \"PVEStunnedDamage\",\"un\")*})"
+            "1500% ATK/MATK+150 (Resilience Break:100)",
+            "1725% ATK/MATK+150 (Resilience Break:100)",
+            "1950% ATK/MATK+150 (Resilience Break:100)",
+            "2175% ATK/MATK+150 (Resilience Break:100)",
+            "2400% ATK/MATK+150 (Resilience Break:100)",
+            "2625% ATK/MATK+150 (Resilience Break:100)"
           ]
         ],
         [
           "Increases All-Element ATK based on a percentage of ATK",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "0.6%",
+            "0.72%",
+            "0.84%",
+            "0.96%",
+            "1.08%",
+            "1.2%"
           ]
         ],
         [
           "Class Skill DMG increased",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "15%",
+            "18%",
+            "21%",
+            "24%",
+            "27%",
+            "30%"
           ]
         ],
         [
@@ -66329,12 +66435,12 @@
         [
           "Crit Bonus",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "10%",
+            "12%",
+            "14%",
+            "16%",
+            "18%",
+            "20%"
           ]
         ],
         [
@@ -66387,34 +66493,34 @@
         [
           "Total DMG",
           [
-            "{*skillpara.damageMerge({111227410101},{2}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111227410101},{2}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111227410101},{2}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111227410101},{2}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111227410101},{2}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111227410101},{2}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111227410101},{2}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111227410101},{2}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111227410101},{2}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111227410101},{2}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111227410101},{2}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111227410101},{2}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111227410101},{2}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111227410101},{2}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111227410101},{2}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111227410101},{2}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111227410101},{2}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111227410101},{2}, \"PVEStunnedDamage\",\"un\")*})"
+            "1500% ATK/MATK+150 (Resilience Break:100)",
+            "1725% ATK/MATK+150 (Resilience Break:100)",
+            "1950% ATK/MATK+150 (Resilience Break:100)",
+            "2175% ATK/MATK+150 (Resilience Break:100)",
+            "2400% ATK/MATK+150 (Resilience Break:100)",
+            "2625% ATK/MATK+150 (Resilience Break:100)"
           ]
         ],
         [
           "Elemental Bonus increased",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "3.5%",
+            "4.2%",
+            "4.9%",
+            "5.6%",
+            "6.3%",
+            "7%"
           ]
         ],
         [
           "Extra Boost",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "0.15%",
+            "0.18%",
+            "0.21%",
+            "0.24%",
+            "0.27%",
+            "0.3%"
           ]
         ],
         [
@@ -66457,23 +66563,23 @@
         [
           "Total DMG",
           [
-            "{*skillpara.damageMerge({111235410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111235410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111235410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111235410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111235410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111235410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111235410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111235410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111235410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111235410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111235410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111235410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111235410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111235410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111235410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111235410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111235410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111235410101},{1}, \"PVEStunnedDamage\",\"un\")*})"
+            "1050% ATK/MATK+105 (Resilience Break:100)",
+            "1207.4% ATK/MATK+105 (Resilience Break:100)",
+            "1365% ATK/MATK+105 (Resilience Break:100)",
+            "1522.5% ATK/MATK+105 (Resilience Break:100)",
+            "1680% ATK/MATK+105 (Resilience Break:100)",
+            "1837.5% ATK/MATK+105 (Resilience Break:100)"
           ]
         ],
         [
           "Luck Bonus",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "10%",
+            "12%",
+            "14%",
+            "16%",
+            "18%",
+            "20%"
           ]
         ],
         [
@@ -66516,12 +66622,12 @@
         [
           "DMG Ratio",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "3%",
+            "3.6%",
+            "4.2%",
+            "4.8%",
+            "5.4%",
+            "6%"
           ]
         ],
         [
@@ -66562,12 +66668,12 @@
         [
           "Total DMG",
           [
-            "{*skillpara.damageMerge({111223410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111223410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111223410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111223410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111223410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111223410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111223410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111223410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111223410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111223410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111223410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111223410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111223410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111223410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111223410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111223410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111223410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111223410101},{1}, \"PVEStunnedDamage\",\"un\")*})"
+            "1500% ATK/MATK+150 (Resilience Break:100)",
+            "1725% ATK/MATK+150 (Resilience Break:100)",
+            "1950% ATK/MATK+150 (Resilience Break:100)",
+            "2175% ATK/MATK+150 (Resilience Break:100)",
+            "2400% ATK/MATK+150 (Resilience Break:100)",
+            "2625% ATK/MATK+150 (Resilience Break:100)"
           ]
         ],
         [
@@ -66595,12 +66701,12 @@
         [
           "ATK Bonus",
           [
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
+            "6%",
+            "7.2%",
+            "8.4%",
+            "9.6%",
+            "10.8%",
+            "12%"
           ]
         ],
         [
@@ -66699,12 +66805,12 @@
         [
           "Total DMG",
           [
-            "{*skillpara.damageMerge({111238410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111238410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111238410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111238410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111238410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111238410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111238410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111238410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111238410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111238410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111238410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111238410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111238410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111238410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111238410101},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({111238410101},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({111238410101},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({111238410101},{1}, \"PVEStunnedDamage\",\"un\")*})"
+            "750% ATK/MATK+75 (Resilience Break:100)",
+            "862.5% ATK/MATK+75 (Resilience Break:100)",
+            "975% ATK/MATK+75 (Resilience Break:100)",
+            "1087.5% ATK/MATK+75 (Resilience Break:100)",
+            "1200% ATK/MATK+75 (Resilience Break:100)",
+            "1312.5% ATK/MATK+75 (Resilience Break:100)"
           ]
         ],
         [
@@ -66745,12 +66851,12 @@
         [
           "Total DMG",
           [
-            "{*skillpara.damageMerge({3112344100},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({3112344100},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({3112344100},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({3112344100},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({3112344100},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({3112344100},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({3112344100},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({3112344100},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({3112344100},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({3112344100},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({3112344100},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({3112344100},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({3112344100},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({3112344100},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({3112344100},{1}, \"PVEStunnedDamage\",\"un\")*})",
-            "{*skillpara.damageMerge({3112344100},{1}, \"PVEDamageRadio\",\"up\")*} ATK/MATK+{*skillpara.damageMerge({3112344100},{1}, \"PVEFixedParameter\",\"un\")*} (Resilience Break:{*skillpara.damageMerge({3112344100},{1}, \"PVEStunnedDamage\",\"un\")*})"
+            "5000% ATK/MATK+500 (Resilience Break:100)",
+            "5750% ATK/MATK+500 (Resilience Break:100)",
+            "6500% ATK/MATK+500 (Resilience Break:100)",
+            "7250% ATK/MATK+500 (Resilience Break:100)",
+            "8000% ATK/MATK+500 (Resilience Break:100)",
+            "8750% ATK/MATK+500 (Resilience Break:100)"
           ]
         ]
       ],

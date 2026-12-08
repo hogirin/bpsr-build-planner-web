@@ -74,17 +74,20 @@ import {
   TALENT_ATK_SPEED_FINAL_PCT_ATTR_ID,
   TALENT_ATTR_TO_STAT,
   TALENT_BASE_PCT_TO_STAT,
-  TALENT_CONDITIONAL_FINAL_PCT,
   TALENT_EFFECT_TYPE_CONVERSION_RATE,
   TALENT_EFFECT_TYPE_FLAT_STAT,
   TALENT_EFFECT_TYPE_TYPE1_FINAL_PCT,
   TALENT_FINAL_PCT_ADDEND_TO_STAT,
+  TALENT_FINAL_PCT_MULTIPLIER_TO_STAT,
+  TALENT_THRESHOLD_BONUS,
   TALENT_FLAT_PCT_TO_STAT,
+  TALENT_HASTE_EXCESS_ATK_BONUS,
   TALENT_HIGHEST_OF_FINAL_PCT,
   TALENT_LUCKY_HIT_DAMAGE_RATIO_BONUS,
   TALENT_RAW_FLAT_TO_STAT,
   TALENT_TYPE1_ONLY_FINAL_PCT,
 } from './attrMaps';
+import type { TalentHasteExcessAtkBonus, TalentThresholdBonus } from './attrMaps';
 import {
   calcModuleEffectLevels,
   enchantEffectsById,
@@ -195,11 +198,15 @@ export interface CalculateRawStatsInput {
 // ステータス1件分の「素の値からの変化」内訳。additive=平坦加算の合計、multiplier=%ボーナスの累積倍率、
 // cookingBonus=料理バフ(料理・海風の宴)による最終加算(あれば)、levelBonus=冒険者レベル/潜在
 // レベルによる加算(あれば。ステータス詳細では初期値/ステ変換値列側に表示するためadditiveとは分ける)。
+// finalMultiplierBonus=最終%表示値への乗算(例: 「追撃の風・右刃」会心×1.12)の結果を加算値に
+// 換算したもの(単位はcookingBonusと同じ)。multiplierは実数値に対する乗算の枠のため混ぜず、
+// ステータス詳細では追加バフ列にcookingBonusと並べて別表示する。
 export interface StatBreakdownEntry {
   base: number;
   additive: number;
   multiplier: number;
   cookingBonus?: number;
+  finalMultiplierBonus?: number;
   levelBonus?: number;
 }
 
@@ -245,6 +252,15 @@ export interface CalculateRawStatsResult {
   // (rawStats.hasteは従来通り俊敏変換分を含まないため、これと単純加算するとその分の
   // %ボーナスが抜け落ちる。上記hasteRealAdjustedのコメント参照)。deriveStats()に渡す。
   hasteRealAdjusted: number;
+  // アビリティ(例: ストームブレイド「追撃の風・右刃/左刃」)による、会心/幸運等の最終%表示値への
+  // 乗算係数の合計(単位: 1/10000、ステータスごとに加算済み。1200 → ×1.12)。HP変動/ステ補正等
+  // すべての最終調整が終わった後の値に乗算するため、highestStatFinalPctBonusと同様に
+  // rawStats自体には含めず呼び出し側(computeCookingAdjustments)に返す。
+  finalPctMultiplierBonus: Partial<Record<StatId, number>>;
+  // アビリティ(例: ディバインアーチャー「臣狼の爪」)による、最終ファスト%の閾値超過分に応じた
+  // 攻撃力最終値への加算。最終ファスト%確定後にしか計算できないため、呼び出し側
+  // (computeCookingAdjustments)に返す。
+  hasteExcessAtkBonuses: TalentHasteExcessAtkBonus[];
 }
 
 // 装備・精錬・アビリティ・装着効果・バトルイマジン・モジュール・冒険者レベル・
@@ -308,7 +324,6 @@ export function calculateRawStats(input: CalculateRawStatsInput): CalculateRawSt
   const finalPctAddend: Partial<Record<StatId, number>> = {};
   // アビリティによる「5ステータスのうち最終値最大の1項目」への最終%加算量(例: 二段増幅)。
   let highestStatFinalPctBonus = 0;
-  const conditionalFinalPctBonuses = new Set<number>();
   // アビリティによる攻撃速度への直接加算量(%、例: ディバインアーチャー「迅射」)。
   // atkSpeedPercentはDerivedStats側の値のためderiveStats()に渡す。
   let atkSpeedFinalPctAddend = 0;
@@ -321,6 +336,13 @@ export function calculateRawStats(input: CalculateRawStatsInput): CalculateRawSt
   // 幸運%1ptあたりの幸運の一撃ダメージ倍率への変換率ボーナス(例: ビートパフォーマー
   // 「幸運相乗」)。deriveStats側の基礎係数0.25に加算する。
   let luckyHitDamageRatioBonus = 0;
+  // 最終%表示値への乗算係数(例: 「追撃の風・右刃」)。computeCookingAdjustmentsで最後に乗算する。
+  const finalPctMultiplierBonus: Partial<Record<StatId, number>> = {};
+  // 最終ファスト%の閾値超過分に応じた攻撃力最終値への加算(例: 「臣狼の爪」)。
+  const hasteExcessAtkBonuses: TalentHasteExcessAtkBonus[] = [];
+  // 基礎ステータスの最終実数値が閾値以上の場合のみ有効な効果(例: 「万能の息吹」)。
+  // 実数値確定後(pctPerRatingBonusesと同じタイミング)に判定する。
+  const thresholdBonuses: TalentThresholdBonus[] = [];
 
   // 装備ステータス
   // 装備1つぶんの実数値(基礎/進化/改鋳)は、ここで四捨五入してから合算する(合算後に丸めるのでは
@@ -430,6 +452,21 @@ export function calculateRawStats(input: CalculateRawStatsInput): CalculateRawSt
           addPctBonus(pctBaseStatId, sel.value);
           continue;
         }
+        // 最大HP%/物理防御力%(11324/11354)は耐久力・メインステータス変換後の値に一度だけ
+        // 乗算する最終%バケツ(phantomFinalPct)へ振り分ける。物理/魔法攻撃力%(11334/11344)は
+        // AFFIX_STAT_EFFECTS経由でapplyFinalStatModifiers側が処理するため除外する。
+        // 詠唱速度%(11732)はモジュールの「集中・詠唱」と同じ最終%への直接加算(100=1%)。
+        // 2026-12-04 PR #1との照合で、これらと魔法軽減(12582、EVO_PCT_ATTR_TO_STAT側で対応)が
+        // 選択しても黙って無視されていたことが発覚。
+        const finalPctStatId = IMAGINE_PCT_FINAL[sel.attrId as ImagineFinalStatId];
+        if (finalPctStatId !== undefined && AFFIX_STAT_EFFECTS[sel.attrId] === undefined) {
+          phantomFinalPct[finalPctStatId] = (phantomFinalPct[finalPctStatId] ?? 0) + sel.value;
+          continue;
+        }
+        if (sel.attrId === MOD_CAST_SPEED_FINAL_PCT_ATTR_ID) {
+          castSpeedFinalPctAddend += sel.value / 100;
+          continue;
+        }
         selectedEffects.push([
           entry.effectType,
           sel.attrId,
@@ -512,8 +549,6 @@ export function calculateRawStats(input: CalculateRawStatsInput): CalculateRawSt
         } else if (eff[0] === TALENT_EFFECT_TYPE_TYPE1_FINAL_PCT) {
           // 型によって効果内容が変わるアビリティ(例: ビートパフォーマー「変奏」)。
           // 対応する型(type1)使用時のみ最終%ボーナスとして反映する。
-          const conditionalBonus = TALENT_CONDITIONAL_FINAL_PCT[eff[1]];
-          if (conditionalBonus) conditionalFinalPctBonuses.add(eff[1]);
           const bonus = TALENT_TYPE1_ONLY_FINAL_PCT[eff[1]];
           if (bonus && professionTypeKey === 'type1') {
             phantomFinalPct[bonus.stat] = (phantomFinalPct[bonus.stat] ?? 0) + bonus.value;
@@ -531,6 +566,15 @@ export function calculateRawStats(input: CalculateRawStatsInput): CalculateRawSt
           if (rawFlatBonus) addStat(rawFlatBonus.stat, rawFlatBonus.value);
           // 型に関わらず常時有効な、特定1ステータスの最終%表示値への直接加算
           // (例: ストームブレイド「烈風」器用さ+6%)。
+          // 型に関わらず常時有効な、会心/幸運等の最終%表示値への乗算(例: ストームブレイド
+          // 「追撃の風・右刃/左刃」会心×1.12・幸運×0.90)。複数取得時は係数を加算する。
+          for (const { stat, value } of TALENT_FINAL_PCT_MULTIPLIER_TO_STAT[eff[1]] ?? []) {
+            finalPctMultiplierBonus[stat] = (finalPctMultiplierBonus[stat] ?? 0) + value;
+          }
+          // 型に関わらず常時有効な、基礎ステータスの閾値条件付き効果(例: ヴァーダント
+          // オラクル「万能の息吹」知力500pt以上で万能+4%)。判定は実数値確定後に行う。
+          const thresholdBonus = TALENT_THRESHOLD_BONUS[eff[1]];
+          if (thresholdBonus) thresholdBonuses.push(thresholdBonus);
           const finalPctAddendBonus = TALENT_FINAL_PCT_ADDEND_TO_STAT[eff[1]];
           if (finalPctAddendBonus) {
             finalPctAddend[finalPctAddendBonus.stat] =
@@ -544,6 +588,10 @@ export function calculateRawStats(input: CalculateRawStatsInput): CalculateRawSt
           // (例: ビートパフォーマー「幸運相乗」)。
           const luckyHitDamageRatio = TALENT_LUCKY_HIT_DAMAGE_RATIO_BONUS[eff[1]];
           if (luckyHitDamageRatio) luckyHitDamageRatioBonus += luckyHitDamageRatio;
+          // 型に関わらず常時有効な、最終ファスト%の閾値超過分に応じた攻撃力最終値への加算
+          // (例: ディバインアーチャー「臣狼の爪」)。計算は最終ファスト%確定後に行う。
+          const hasteExcessAtk = TALENT_HASTE_EXCESS_ATK_BONUS[eff[1]];
+          if (hasteExcessAtk) hasteExcessAtkBonuses.push(hasteExcessAtk);
         } else if (eff[0] === TALENT_EFFECT_TYPE_CONVERSION_RATE) {
           // メインステータス→攻撃力/物理防御力/ファスト等への変換率ボーナス
           // (例: ゲイルランサー「筋力変換」)。eff = [4, 元ステータス種別(未使用), attrId, rateX10000]。
@@ -636,6 +684,15 @@ export function calculateRawStats(input: CalculateRawStatsInput): CalculateRawSt
       ) {
         // 詠唱速度の%finalバリアント(「集中・詠唱」等)。単位は攻撃速度側と同じ100=1%。
         castSpeedFinalPctAddend += value / 100;
+      } else if (
+        effectType === MOD_EFFECT_TYPE_STAT &&
+        IMAGINE_PCT_FINAL[attrId as ImagineFinalStatId] !== undefined
+      ) {
+        // 最大HP%等の"%final"バリアント(「魔法耐性」の最大HP+%、attrId 11324)。耐久力変換後の
+        // 値に一度だけ乗算する最終%バケツ(phantomFinalPct、単位1/10000)へ振り分ける
+        // (2026-12-04 PR #1との照合で未対応と判明)。
+        const finalStatId = IMAGINE_PCT_FINAL[attrId as ImagineFinalStatId];
+        phantomFinalPct[finalStatId] = (phantomFinalPct[finalStatId] ?? 0) + value;
       } else if (effectType === MOD_EFFECT_TYPE_STAT) {
         const statId = MOD_ATTR_TO_STAT[attrId];
         if (statId !== undefined) addStat(statId, value);
@@ -712,16 +769,25 @@ export function calculateRawStats(input: CalculateRawStatsInput): CalculateRawSt
     for (const eff of ima?.bufPassiveEffects ?? []) {
       const buffId = eff[0] as number;
       const rankParams = (eff[rank + 1] ?? eff[1]) as number[];
-      const mainStatPctParamIndex = IMAGINE_BUF_MAIN_STAT_PCT[buffId];
-      if (mainStatPctParamIndex != null) {
-        const value = rankParams[mainStatPctParamIndex];
-        if (value != null) addPctBonus(profession.mainStat, value);
-        continue;
-      }
       const bufFlat = IMAGINE_BUF_FLAT_STAT[buffId];
       if (bufFlat != null) {
         const value = rankParams[bufFlat.paramIndex];
         if (value != null) addStat(bufFlat.stat, value);
+        continue;
+      }
+      const bufMainPct = IMAGINE_BUF_MAIN_STAT_PCT[buffId];
+      if (bufMainPct != null) {
+        const mainPct = rankParams[bufMainPct.mainStatParamIndex];
+        if (mainPct != null) {
+          const targets: StatId[] =
+            bufMainPct.scope === 'all'
+              ? ['strength', 'intellect', 'agility']
+              : [profession.mainStat];
+          for (const stat of targets) addPctBonus(stat, mainPct);
+        }
+        const healing =
+          bufMainPct.healingParamIndex != null ? rankParams[bufMainPct.healingParamIndex] : null;
+        if (healing != null) addStat('healingPower', healing);
         continue;
       }
       const bufSpeed = IMAGINE_BUF_SPEED[buffId];
@@ -936,13 +1002,6 @@ export function calculateRawStats(input: CalculateRawStatsInput): CalculateRawSt
     total[profession.mainStat] += statResonanceBonus;
   }
 
-  for (const buffId of conditionalFinalPctBonuses) {
-    const bonus = TALENT_CONDITIONAL_FINAL_PCT[buffId];
-    if (bonus && total[bonus.thresholdStat] >= bonus.threshold) {
-      phantomFinalPct[bonus.stat] = (phantomFinalPct[bonus.stat] ?? 0) + bonus.value;
-    }
-  }
-
   // ファストの俊敏変換込み実数値(hasteReal相当)を、極性因子等によるファスト自身への%ボーナスも
   // 反映した状態で計算する。deriveStats側の従来実装は「%ボーナス適用済みのraw.haste」+
   // 「%ボーナス未適用の俊敏変換分」を単純加算していたため、俊敏変換分だけ%ボーナスが
@@ -976,6 +1035,29 @@ export function calculateRawStats(input: CalculateRawStatsInput): CalculateRawSt
     finalPctAddend[b.stat] = (finalPctAddend[b.stat] ?? 0) + bonus;
   }
 
+  // 閾値条件付きの効果(例: 「万能の息吹」知力500pt以上で万能+4%)。判定に使う実数値は
+  // %ボーナス・能力共鳴まで適用済みの最終値。条件判定より後に加算するため、ここでの加算は
+  // 他の閾値判定の対象(基礎ステータス)には影響しない。
+  for (const b of thresholdBonuses) {
+    if (total[b.conditionStat] < b.threshold) continue;
+    for (const e of b.effects) {
+      switch (e.kind) {
+        case 'finalPctAddend':
+          finalPctAddend[e.stat] = (finalPctAddend[e.stat] ?? 0) + e.value;
+          break;
+        case 'flat':
+          addStat(e.stat, e.value);
+          break;
+        case 'atkSpeed':
+          atkSpeedFinalPctAddend += e.value;
+          break;
+        case 'finalPct':
+          phantomFinalPct[e.stat] = (phantomFinalPct[e.stat] ?? 0) + e.value;
+          break;
+      }
+    }
+  }
+
   const breakdown = {} as Record<StatId, StatBreakdownEntry>;
   for (const statId of Object.keys(BASE_STATS) as StatId[]) {
     breakdown[statId] = {
@@ -1001,6 +1083,8 @@ export function calculateRawStats(input: CalculateRawStatsInput): CalculateRawSt
     castSpeedFinalPctAddend,
     luckyHitDamageRatioBonus,
     hasteRealAdjusted,
+    finalPctMultiplierBonus,
+    hasteExcessAtkBonuses,
   };
 }
 

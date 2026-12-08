@@ -4,6 +4,7 @@ import { useScrollToContentOnLandscape } from './build-planner/components/useScr
 import LongUrlImporter from './build-planner/plan/LongUrlImporter';
 import ErrorBoundary from './components/ErrorBoundary';
 import Footer from './Footer';
+import InstalledLaunchNotice from './mobile-notice/InstalledLaunchNotice';
 import MobileNotice from './mobile-notice/MobileNotice';
 
 function App() {
@@ -18,6 +19,7 @@ function App() {
       </main>
       <Footer />
       <LongUrlImporter />
+      <InstalledLaunchNotice />
     </>
   );
 }

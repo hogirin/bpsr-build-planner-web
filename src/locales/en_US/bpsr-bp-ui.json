@@ -8,6 +8,10 @@
   "mobileNotice": {
     "body": "Some features may not work correctly on smartphones. For full functionality, we recommend viewing this site on a PC.",
     "rotateHint": "Rotating your screen to landscape makes it easier to use.",
+    "installHint": "Launching from \"Add to Home Screen\" in your browser lets you use the site in full screen without the address bar. On Android, you can also switch to full screen with the button at the top right.",
+    "enterFullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "installedStorageNote": "When launched from the home screen, some devices such as iPhone store data separately from the browser, so build plans saved in the browser will not appear here. To keep using them, export the build plan in the browser and import it here.",
     "close": "Close"
   },
   "footer": {
@@ -61,6 +65,10 @@
   "buildPlanner": {
     "collapsePanel": "Collapse character panel",
     "expandPanel": "Expand character panel",
+    "sideDock": {
+      "expand": "Open menu",
+      "collapse": "Close menu"
+    },
     "resetPlan": "Reset current build",
     "buildPlanPlaceholder": "Build Plan Name",
     "seasonBadge": "Season 4",
@@ -139,6 +147,24 @@
     "equipLevel": "Equip Lv.{{level}}",
     "perfectline": "Perfection",
     "refineLevel": "Refine Lv",
+    "equipLevelBulk": {
+      "openButton": "Bulk Gear Level",
+      "title": "Bulk Gear Level",
+      "tierLabel": "Bulk change to",
+      "tierPlaceholder": "Select",
+      "keep": "No change",
+      "reset": "Reset to no change",
+      "empty": "Empty",
+      "apply": "Apply",
+      "confirmOverwrite": "The gear already selected will be overwritten. Continue?",
+      "tiers": {
+        "lv320": "Lv320",
+        "lv340": "Lv340",
+        "lv360": "Lv360",
+        "lv340raid": "Lv340 Raid",
+        "lv360raid": "Lv360 Raid"
+      }
+    },
     "refineBulk": {
       "openButton": "Bulk Refine Lv",
       "title": "Bulk Refine Lv",
@@ -439,6 +465,7 @@
       "enabledOn": "Enabled",
       "enabledOff": "Disabled",
       "enabledLockedTitle": "Can't enable: the selected tree isn't unlocked yet",
+      "enabledNoTemplateTitle": "Select a projection to enable it",
       "disabledNotice": "Phantom Projection is disabled, so node effects aren't applied to your stats",
       "resetTooltip": "Click to reset",
       "tabTitleDisabled": "Phantom Projection tree is disabled",
@@ -461,6 +488,10 @@
         "routeLocked": "Locked"
       },
       "factorDialogTitle": "Factor Settings - {{slot}}",
+      "factorSettingsButton": "Factor Settings",
+      "factorTypeSwitch": "Switch to {{slot}}",
+      "factorTypeSwitchResetMsg": "The factor \"{{factor}}\" equipped in \"{{from}}\" and its imprints will be reset. Switch to \"{{to}}\"?",
+      "factorTypeSwitchConfirm": "Switch",
       "factorSelect": "Factor",
       "factorLevel": "Factor Level",
       "factorTypeLabel": "Factor type: {{type}}",

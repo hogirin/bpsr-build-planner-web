@@ -10,7 +10,6 @@ import { useAnchorTooltip } from '../components/useAnchorTooltip';
 import { useSessionState } from '../components/useSessionState';
 import DraggableDialog from '../components/DraggableDialog';
 import Dropdown from '../components/Dropdown';
-import SelectDropdown from '../components/SelectDropdown';
 import FloatingTooltip from '../components/FloatingTooltip';
 import { useArrowKeySelect } from '../components/useArrowKeySelect';
 import StatRow from '../components/StatRow';
@@ -55,6 +54,10 @@ import {
   getQualityColor,
   getSuitInfo,
   CANDIDATE_KIND_FILTERS,
+  compareCandidates,
+  ENCHANT_GRADE_COLORS,
+  ENCHANT_GRADE_LABEL_KEYS,
+  ENCHANT_GRADES,
   filterCandidates,
   compareEnchantItems,
   REFINE_LEVEL_MILESTONES,
@@ -206,8 +209,11 @@ function EquipmentSlotPicker({
   };
 
   // 候補一覧の項目ホバー時に、同名で能力値が異なる装備を判別できるよう詳細ポップアップを表示する。
+  // カーソルには追従させず、候補一覧(パネル)の右隣・上端揃えの固定位置に出す。
   const showCandidateTooltip = (item: EquipmentItem, e: React.MouseEvent<HTMLElement>) => {
-    setCandidateTooltip({ item, x: e.clientX, y: e.clientY });
+    const anchor = e.currentTarget.closest('.equipment-dialog__select-list') ?? e.currentTarget;
+    const rect = anchor.getBoundingClientRect();
+    setCandidateTooltip({ item, x: rect.right, y: rect.top });
   };
   const hideCandidateTooltip = () => setCandidateTooltip(null);
 
@@ -245,15 +251,8 @@ function EquipmentSlotPicker({
   const sortedCandidates = useMemo(
     () =>
       filterCandidates(candidates, candidateGsFilter, candidateKindFilter, equippedId).sort(
-        (a, b) => {
-          if (b.equipGs !== a.equipGs) return b.equipGs - a.equipGs;
-          if (b.quality !== a.quality) return b.quality - a.quality;
-          const na = t(`items.${a.id}.name`, { ns: 'game-data' });
-          const nb = t(`items.${b.id}.name`, { ns: 'game-data' });
-          const nc = na.localeCompare(nb);
-          if (nc !== 0) return nc;
-          return a.id - b.id;
-        },
+        (a, b) =>
+          compareCandidates(a, b, (item) => t(`items.${item.id}.name`, { ns: 'game-data' })),
       ),
     [candidates, candidateGsFilter, candidateKindFilter, equippedId, t],
   );
@@ -361,12 +360,12 @@ function EquipmentSlotPicker({
         (slotIdx === 2 || !evolutionStats.some((s, i) => i !== slotIdx && i !== 2 && s === statId)),
     );
 
-  // BT グループ: 同 btGroupId のバリアントを equipGs 降順で並べる。
+  // BT グループ: 同 btGroupId のバリアントを突破段階の昇順(突破なし → 突破1 → …)で並べる。
   const btGroup =
     equippedItem?.btGroupId != null
       ? candidates
           .filter((c) => c.btGroupId === equippedItem.btGroupId)
-          .sort((a, b) => (b.btTime ?? 0) - (a.btTime ?? 0))
+          .sort((a, b) => (a.btTime ?? 0) - (b.btTime ?? 0))
       : null;
   const showBtSelector = btGroup !== null && btGroup.length > 1;
 
@@ -512,6 +511,7 @@ function EquipmentSlotPicker({
         <EquipmentItemPopup
           mouseX={candidateTooltip.x}
           mouseY={candidateTooltip.y}
+          gap={6}
           slot={slot}
           item={candidateTooltip.item}
           equippedItems={equippedItems}
@@ -638,7 +638,7 @@ function EquipmentSlotPicker({
                             hideCandidateTooltip();
                             close();
                           }}
-                          onMouseMove={(e) => showCandidateTooltip(candidate, e)}
+                          onMouseEnter={(e) => showCandidateTooltip(candidate, e)}
                           onMouseLeave={hideCandidateTooltip}
                         >
                           {`${candidate.equipGs} ${name}`}
@@ -711,8 +711,28 @@ function EquipmentSlotPicker({
             </section>
           </div>
 
-          {/* 中列: 基礎ステータス / 進化ステータス / 装着効果(エンチャント) */}
+          {/* 中列: 突破 / 基礎ステータス / 進化ステータス / 装着効果(エンチャント) */}
           <div className="equipment-dialog__col-center">
+            {/* 突破: 突破段階のある装備(蒼海・暁光武器、レイド防具)のみ、装備Lvのトグルで切り替える。 */}
+            {showBtSelector && (
+              <section className="equip-details-section">
+                <h3 className="equip-details-section__heading">{t('buildPlanner.breakthrough')}</h3>
+                <ToggleButtonGroup
+                  className="equip-bt-toggle"
+                  options={btGroup!.map((item) => String(item.id))}
+                  value={equippedId !== undefined ? String(equippedId) : null}
+                  required
+                  getLabel={(id) =>
+                    `Lv.${btGroup!.find((item) => String(item.id) === id)?.equipGs ?? ''}`
+                  }
+                  onChange={(id) => {
+                    const selected = candidates.find((c) => String(c.id) === id);
+                    if (selected) onSelect(selected);
+                  }}
+                />
+              </section>
+            )}
+
             {/* 基礎ステータス */}
             <section className="equip-details-section">
               <h3 className="equip-details-section__heading">{t('buildPlanner.baseStats')}</h3>
@@ -746,31 +766,7 @@ function EquipmentSlotPicker({
 
             {/* 進化ステータス */}
             <section className="equip-details-section">
-              {/* 見出し行: 「進化ステータス」 + 突破Lv切り替えプルダウン */}
-              <div className="equip-details-section__heading-row">
-                <h3 className="equip-details-section__heading">
-                  {t('buildPlanner.evolutionStats')}
-                </h3>
-                {showBtSelector && (
-                  <div className="equip-bt-selector">
-                    <span className="equip-bt-selector__label">
-                      {t('buildPlanner.breakthrough')}
-                    </span>
-                    <SelectDropdown
-                      className="equip-bt-selector__select"
-                      value={equippedId}
-                      options={btGroup!.map((item) => ({
-                        value: item.id,
-                        label: `Lv.${item.equipGs}`,
-                      }))}
-                      onChange={(id) => {
-                        const selected = candidates.find((c) => c.id === id);
-                        if (selected) onSelect(selected);
-                      }}
-                    />
-                  </div>
-                )}
-              </div>
+              <h3 className="equip-details-section__heading">{t('buildPlanner.evolutionStats')}</h3>
 
               {!equippedItem ? (
                 // 未装備: 選択しても意味がないためドロップダウンは表示しない。
@@ -996,27 +992,6 @@ function EquipmentSlotPicker({
                 <h3 className="equip-details-section__heading">
                   {t('buildPlanner.equippedEffects')}
                 </h3>
-                {/* 装着効果の希望グレード: 装備中のみ表示し、候補一覧のホバー/選択に自動適用する。
-                    未装備時は選択しても意味がないため表示しない。 */}
-                {equippedItem && (
-                  <div className="equip-bt-selector">
-                    <SelectDropdown<EnchantGrade>
-                      className="equip-bt-selector__select"
-                      value={enchantGradePreference}
-                      options={[
-                        { value: 'base', label: t('buildPlanner.enchantGradeBase') },
-                        { value: 'refined', label: t('buildPlanner.enchantGradeRefined') },
-                        { value: 'perfect', label: t('buildPlanner.enchantGradePerfect') },
-                      ]}
-                      onChange={(grade) => {
-                        setEnchantGradePreference(grade);
-                        if (baseEnchantItem) {
-                          onSetEnchant(resolveEnchantGradeView(baseEnchantItem, grade).id);
-                        }
-                      }}
-                    />
-                  </div>
-                )}
               </div>
               {enchantsList.length > 0 ? (
                 <div className="equip-enchant-section">
@@ -1106,6 +1081,25 @@ function EquipmentSlotPicker({
                       </>
                     )}
                   </Dropdown>
+                  {/* 装着効果の希望グレード: 装備中のみ表示し、候補一覧のホバー/選択に自動適用する。
+                      未装備時は選択しても意味がないため表示しない。 */}
+                  {equippedItem && (
+                    <ToggleButtonGroup<EnchantGrade>
+                      className="equip-enchant-grade"
+                      options={ENCHANT_GRADES}
+                      value={enchantGradePreference}
+                      required
+                      getLabel={(grade) => t(ENCHANT_GRADE_LABEL_KEYS[grade])}
+                      getColor={(grade) => ENCHANT_GRADE_COLORS[grade]}
+                      onChange={(grade) => {
+                        if (!grade) return;
+                        setEnchantGradePreference(grade);
+                        if (baseEnchantItem) {
+                          onSetEnchant(resolveEnchantGradeView(baseEnchantItem, grade).id);
+                        }
+                      }}
+                    />
+                  )}
                   {/* 選択中エンチャントの効果・コスト */}
                   {selectedEnchantData && (
                     <div className="equip-enchant-details">

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Chevron from './Chevron';
 import { useDelayedUnmount } from './useDelayedUnmount';
+import { swallowClickAfterOutsideClose } from './swallowClickAfterOutsideClose';
 
 const CLOSE_ANIM_MS = 150;
 
@@ -66,6 +67,32 @@ function Stepper({
       ? (options ?? Array.from({ length: max - min + 1 }, (_, i) => max - i))
       : undefined;
 
+  // リストの位置を入力欄の直下に合わせる。
+  const updatePos = () => {
+    if (!inputRef.current) return;
+    const rect = inputRef.current.getBoundingClientRect();
+    setPos({ top: rect.bottom + 2, left: rect.left, width: rect.width });
+  };
+
+  // 開いている間、外側UIのスクロール/リサイズで入力欄の位置が変わったらリストを追従させる
+  // (Dropdown と同じ)。scrollイベントはバブリングしないため、任意の祖先スクロールコンテナを
+  // 検知できるようキャプチャフェーズで監視する。スマホのピンチ拡大中の移動やソフトウェア
+  // キーボードの表示では window の scroll/resize が来ないことがあるため、visualViewport も監視する。
+  useEffect(() => {
+    if (!isOpen) return;
+    const viewport = window.visualViewport;
+    window.addEventListener('scroll', updatePos, true);
+    window.addEventListener('resize', updatePos);
+    viewport?.addEventListener('scroll', updatePos);
+    viewport?.addEventListener('resize', updatePos);
+    return () => {
+      window.removeEventListener('scroll', updatePos, true);
+      window.removeEventListener('resize', updatePos);
+      viewport?.removeEventListener('scroll', updatePos);
+      viewport?.removeEventListener('resize', updatePos);
+    };
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e: MouseEvent) => {
@@ -75,6 +102,7 @@ function Stepper({
         !panelRef.current?.contains(e.target as Node)
       ) {
         setIsOpen(false);
+        swallowClickAfterOutsideClose();
       }
     };
     document.addEventListener('mousedown', handler);
@@ -103,8 +131,7 @@ function Stepper({
   // 同じタイミングで開ける。
   const openListOnClick = () => {
     if (disabled || !comboOptions || !inputRef.current) return;
-    const rect = inputRef.current.getBoundingClientRect();
-    setPos({ top: rect.bottom + 2, left: rect.left, width: rect.width });
+    updatePos();
     setIsOpen(true);
   };
 
@@ -135,8 +162,7 @@ function Stepper({
       return;
     }
     if (!inputRef.current) return;
-    const rect = inputRef.current.getBoundingClientRect();
-    setPos({ top: rect.bottom + 2, left: rect.left, width: rect.width });
+    updatePos();
     setIsOpen(true);
   };
 

@@ -502,6 +502,298 @@ describe('calculateRawStats', () => {
     expect(result.highestStatFinalPctBonus).toBe(3.5);
   });
 
+  it('sums type=3 final-% multiplier bonuses per stat (stormBlade R2 "追撃の風・右刃/左刃", talentId 106/144)', () => {
+    // src/data/talent-tree.json: nodes["106"].effects = [[3, 2200080, 1]], nodes["144"].effects =
+    // [[3, 2200460, 1]] (both stage:1 = R2). TALENT_FINAL_PCT_MULTIPLIER_TO_STAT: crit +1200, luck -1000.
+    const input: CalculateRawStatsInput = {
+      ...baseInput(),
+      talentR2EnabledIds: new Set([1, 2]),
+      r1NodeCount: 1,
+      talentR1EnabledIds: new Set([3]),
+      talentNodesById: new Map([
+        [
+          1,
+          {
+            id: 1,
+            talentId: 106,
+            stage: 1,
+            bdType: 0,
+            preNodes: [],
+            nextNodes: [],
+            position: [0, 0],
+          },
+        ],
+        [
+          2,
+          {
+            id: 2,
+            talentId: 144,
+            stage: 1,
+            bdType: 0,
+            preNodes: [],
+            nextNodes: [],
+            position: [0, 0],
+          },
+        ],
+        [
+          3,
+          {
+            id: 3,
+            talentId: 1,
+            stage: 0,
+            bdType: 0,
+            preNodes: [],
+            nextNodes: [],
+            position: [0, 0],
+          },
+        ],
+      ]),
+    };
+
+    const result = calculateRawStats(input);
+
+    expect(result.finalPctMultiplierBonus).toEqual({ crit: 2400, luck: -2000 });
+    // 乗算は最終調整の段階(computeCookingAdjustments)で行うため、rawStatsには影響しない。
+    expect(result.rawStats.crit).toBe(BASE_STATS.crit);
+    expect(result.rawStats.luck).toBe(BASE_STATS.luck);
+  });
+
+  describe('threshold-gated final-% addend (verdantOracle R1 "万能の息吹", talentId 539: 知力500pt以上で万能+4%)', () => {
+    // src/data/talent-tree.json: nodes["539"].effects = [[3, 2202430, 1]] (stage:0 = R1)
+    // TALENT_THRESHOLD_BONUS[2202430] = 知力>=500 → versatility +400
+    const inputWithIntellectAdd = (eventBuffValue: number): CalculateRawStatsInput => ({
+      ...baseInput(),
+      profession: PROFESSIONS.verdantOracle,
+      talentR1EnabledIds: new Set([1]),
+      r1NodeCount: 1,
+      talentNodesById: new Map([
+        [
+          1,
+          {
+            id: 1,
+            talentId: 539,
+            stage: 0,
+            bdType: 0,
+            preNodes: [],
+            nextNodes: [],
+            position: [0, 0],
+          },
+        ],
+      ]),
+      // イベントバフはクラスのメインステータス(ヴァーダントオラクルは知力)への平坦加算。
+      cookingBuff: { ...DEFAULT_COOKING_BUFF, eventBuffEnabled: true, eventBuffValue },
+    });
+
+    it('adds versatility +4% when final intellect reaches exactly 500', () => {
+      const result = calculateRawStats(inputWithIntellectAdd(500 - BASE_STATS.intellect));
+      expect(result.rawStats.intellect).toBe(500);
+      expect(result.finalPctAddend.versatility).toBe(400);
+    });
+
+    it('does not add versatility when final intellect is below 500', () => {
+      const result = calculateRawStats(inputWithIntellectAdd(499 - BASE_STATS.intellect));
+      expect(result.rawStats.intellect).toBe(499);
+      expect(result.finalPctAddend.versatility).toBeUndefined();
+    });
+  });
+
+  describe('threshold-gated flat bonus (stormBlade R1 "迅雷", talentId 137: 敏捷500pt以上で会心ダメージ・幸運ダメージ+5%)', () => {
+    // src/data/talent-tree.json: nodes["137"].effects = [[3, 2200390, 1]] (stage:0 = R1)
+    // TALENT_THRESHOLD_BONUS[2200390] = 敏捷>=500 → critDamageBonus/luckyHitDamageBonus +500
+    const inputWithAgilityAdd = (eventBuffValue: number): CalculateRawStatsInput => ({
+      ...baseInput(),
+      profession: PROFESSIONS.stormBlade,
+      talentR1EnabledIds: new Set([1]),
+      r1NodeCount: 1,
+      talentNodesById: new Map([
+        [
+          1,
+          {
+            id: 1,
+            talentId: 137,
+            stage: 0,
+            bdType: 0,
+            preNodes: [],
+            nextNodes: [],
+            position: [0, 0],
+          },
+        ],
+      ]),
+      // イベントバフはクラスのメインステータス(ストームブレイドは敏捷)への平坦加算。
+      cookingBuff: { ...DEFAULT_COOKING_BUFF, eventBuffEnabled: true, eventBuffValue },
+    });
+
+    it('adds crit damage and lucky hit damage +5% when final agility reaches 500', () => {
+      const result = calculateRawStats(inputWithAgilityAdd(500 - BASE_STATS.agility));
+      expect(result.rawStats.agility).toBe(500);
+      expect(result.rawStats.critDamageBonus).toBe(BASE_STATS.critDamageBonus + 500);
+      expect(result.rawStats.luckyHitDamageBonus).toBe(BASE_STATS.luckyHitDamageBonus + 500);
+      expect(result.breakdown.critDamageBonus.additive).toBe(500);
+    });
+
+    it('does not add them when final agility is below 500', () => {
+      const result = calculateRawStats(inputWithAgilityAdd(499 - BASE_STATS.agility));
+      expect(result.rawStats.agility).toBe(499);
+      expect(result.rawStats.critDamageBonus).toBe(BASE_STATS.critDamageBonus);
+      expect(result.rawStats.luckyHitDamageBonus).toBe(BASE_STATS.luckyHitDamageBonus);
+    });
+  });
+
+  describe('threshold-gated element bonus (frostMage R1 "氷恵", talentId 239: 知力500pt以上で氷属性ボーナス+5%)', () => {
+    // src/data/talent-tree.json: nodes["239"].effects = [[3, 2204360, 1]] (stage:0 = R1)
+    // TALENT_THRESHOLD_BONUS[2204360] = 知力>=500 → iceBonus +500
+    const inputWithIntellectAdd = (eventBuffValue: number): CalculateRawStatsInput => ({
+      ...baseInput(),
+      profession: PROFESSIONS.frostMage,
+      talentR1EnabledIds: new Set([1]),
+      r1NodeCount: 1,
+      talentNodesById: new Map([
+        [
+          1,
+          {
+            id: 1,
+            talentId: 239,
+            stage: 0,
+            bdType: 0,
+            preNodes: [],
+            nextNodes: [],
+            position: [0, 0],
+          },
+        ],
+      ]),
+      cookingBuff: { ...DEFAULT_COOKING_BUFF, eventBuffEnabled: true, eventBuffValue },
+    });
+
+    it('adds ice bonus +5% when final intellect reaches 500', () => {
+      const result = calculateRawStats(inputWithIntellectAdd(500 - BASE_STATS.intellect));
+      expect(result.rawStats.intellect).toBe(500);
+      expect(result.rawStats.iceBonus).toBe(BASE_STATS.iceBonus + 500);
+    });
+
+    it('does not add it when final intellect is below 500', () => {
+      const result = calculateRawStats(inputWithIntellectAdd(499 - BASE_STATS.intellect));
+      expect(result.rawStats.iceBonus).toBe(BASE_STATS.iceBonus);
+    });
+  });
+
+  describe('threshold-gated attack speed bonus (divineArcher R1 "機敏", talentId 1134: 敏捷500pt以上で攻撃速度+5%)', () => {
+    // src/data/talent-tree.json: nodes["1134"].effects = [[3, 2203340, 1]] (stage:0 = R1)
+    // TALENT_THRESHOLD_BONUS[2203340] = 敏捷>=500 → atkSpeedFinalPctAddend +5
+    const inputWithAgilityAdd = (eventBuffValue: number): CalculateRawStatsInput => ({
+      ...baseInput(),
+      profession: PROFESSIONS.divineArcher,
+      talentR1EnabledIds: new Set([1]),
+      r1NodeCount: 1,
+      talentNodesById: new Map([
+        [
+          1,
+          {
+            id: 1,
+            talentId: 1134,
+            stage: 0,
+            bdType: 0,
+            preNodes: [],
+            nextNodes: [],
+            position: [0, 0],
+          },
+        ],
+      ]),
+      cookingBuff: { ...DEFAULT_COOKING_BUFF, eventBuffEnabled: true, eventBuffValue },
+    });
+
+    it('adds attack speed +5% when final agility reaches 500', () => {
+      const result = calculateRawStats(inputWithAgilityAdd(500 - BASE_STATS.agility));
+      expect(result.rawStats.agility).toBe(500);
+      expect(result.atkSpeedFinalPctAddend).toBe(5);
+    });
+
+    it('does not add it when final agility is below 500', () => {
+      const result = calculateRawStats(inputWithAgilityAdd(499 - BASE_STATS.agility));
+      expect(result.atkSpeedFinalPctAddend).toBe(0);
+    });
+  });
+
+  describe('threshold-gated final max HP bonus (shieldFighter R1 "HP強化", talentId 1233: 筋力500pt以上で最大HP+12%)', () => {
+    // src/data/talent-tree.json: nodes["1233"].effects = [[3, 2206340, 1]] (stage:0 = R1)
+    // TALENT_THRESHOLD_BONUS[2206340] = 筋力>=500 → phantomFinalPct.maxHp +1200
+    const inputWithStrengthAdd = (eventBuffValue: number): CalculateRawStatsInput => ({
+      ...baseInput(),
+      profession: PROFESSIONS.shieldFighter,
+      talentR1EnabledIds: new Set([1]),
+      r1NodeCount: 1,
+      talentNodesById: new Map([
+        [
+          1,
+          {
+            id: 1,
+            talentId: 1233,
+            stage: 0,
+            bdType: 0,
+            preNodes: [],
+            nextNodes: [],
+            position: [0, 0],
+          },
+        ],
+      ]),
+      cookingBuff: { ...DEFAULT_COOKING_BUFF, eventBuffEnabled: true, eventBuffValue },
+    });
+
+    it('adds max HP +12% (final multiplier) when final strength reaches 500', () => {
+      const result = calculateRawStats(inputWithStrengthAdd(500 - BASE_STATS.strength));
+      expect(result.rawStats.strength).toBe(500);
+      expect(result.phantomFinalPct.maxHp).toBe(1200);
+    });
+
+    it('does not add it when final strength is below 500', () => {
+      const result = calculateRawStats(inputWithStrengthAdd(499 - BASE_STATS.strength));
+      expect(result.phantomFinalPct.maxHp).toBeUndefined();
+    });
+  });
+
+  it('reports hasteExcessAtkBonuses for an active R2 ability (divineArcher "臣狼の爪", talentId 1106)', () => {
+    // src/data/talent-tree.json: nodes["1106"].effects = [[3, 2203070, 1]] (stage:1 = R2)
+    // TALENT_HASTE_EXCESS_ATK_BONUS[2203070] = ファスト35%超過分1%につき攻撃力+0.2%
+    const input: CalculateRawStatsInput = {
+      ...baseInput(),
+      profession: PROFESSIONS.divineArcher,
+      talentR2EnabledIds: new Set([1]),
+      r1NodeCount: 1,
+      talentR1EnabledIds: new Set([2]),
+      talentNodesById: new Map([
+        [
+          1,
+          {
+            id: 1,
+            talentId: 1106,
+            stage: 1,
+            bdType: 0,
+            preNodes: [],
+            nextNodes: [],
+            position: [0, 0],
+          },
+        ],
+        [
+          2,
+          {
+            id: 2,
+            talentId: 1,
+            stage: 0,
+            bdType: 0,
+            preNodes: [],
+            nextNodes: [],
+            position: [0, 0],
+          },
+        ],
+      ]),
+    };
+
+    const result = calculateRawStats(input);
+
+    expect(result.hasteExcessAtkBonuses).toEqual([
+      { thresholdPercent: 35, atkPercentPerHastePercent: 0.2 },
+    ]);
+  });
+
   it('adds a type=3 raw flat stat bonus to rawStats (frostMage R2 "高速詠唱", talentId 267: ファスト+10000)', () => {
     // src/data/talent-tree.json: nodes["267"].effects = [[3, 2204640, 1]]
     // TALENT_RAW_FLAT_TO_STAT[2204640] = { stat: 'haste', value: 10000 }
@@ -849,6 +1141,61 @@ describe('calculateRawStats', () => {
     const result = calculateRawStats(input);
 
     expect(result.rawStats.thunderBonus).toBe(800);
+  });
+
+  // 蒼海武器等の4枠選択式レアステータス(legendaryAffixGroups)。2026-12-04 PR #1との照合で、
+  // 最大HP%/物理防御力%/詠唱速度%/魔法軽減を選択しても黙って無視されていたことが発覚。
+  describe('legendaryAffixGroups (蒼海武器の4枠選択式レアステータス)', () => {
+    const inputWithGroups = (selections: { attrId: number; value: number }[]) => {
+      const group = selections.map(({ attrId, value }) => [
+        { effectType: 1, attrId, isPercent: true, values: [value], fightValues: [0] },
+      ]);
+      return {
+        ...baseInput(),
+        profession: PROFESSIONS.galeLancer,
+        professionTypeKey: 'type2' as const, // talentSchoolIds[1] = 108 (乱風型)
+        equipped: {
+          weapon: makeEquipmentItem({
+            slot: 'weapon',
+            part: 200,
+            legendaryAffixGroups: { '108': group },
+          }),
+        },
+        legendaryAffixGroupState: { weapon: selections },
+      } satisfies CalculateRawStatsInput;
+    };
+
+    it('routes 最大HP%/物理防御力% (11324/11354) to the final multiplier bucket', () => {
+      const result = calculateRawStats(
+        inputWithGroups([
+          { attrId: 11324, value: 1500 },
+          { attrId: 11354, value: 1500 },
+        ]),
+      );
+
+      expect(result.phantomFinalPct.maxHp).toBe(1500);
+      expect(result.phantomFinalPct.physicalDef).toBe(1500);
+      expect(result.rawStats.maxHp).toBe(BASE_STATS.maxHp);
+      expect(result.rawStats.physicalDef).toBe(BASE_STATS.physicalDef);
+    });
+
+    it('leaves 物理攻撃力% (11334) to applyFinalStatModifiers instead of phantomFinalPct', () => {
+      const result = calculateRawStats(inputWithGroups([{ attrId: 11334, value: 800 }]));
+
+      expect(result.phantomFinalPct.atk).toBeUndefined();
+    });
+
+    it('adds 詠唱速度% (11732) to castSpeedFinalPctAddend', () => {
+      const result = calculateRawStats(inputWithGroups([{ attrId: 11732, value: 1000 }]));
+
+      expect(result.castSpeedFinalPctAddend).toBeCloseTo(10);
+    });
+
+    it('adds 魔法軽減 (12582) to rawStats.magicalReductionBonus', () => {
+      const result = calculateRawStats(inputWithGroups([{ attrId: 12582, value: 600 }]));
+
+      expect(result.rawStats.magicalReductionBonus).toBe(BASE_STATS.magicalReductionBonus + 600);
+    });
   });
 
   it('routes a type=1 effect with a "%final" attrId to phantomFinalPct, not a flat addend (heavyGuardian "癒しの砂", talentId 912)', () => {
@@ -1318,6 +1665,15 @@ describe('calculateRawStats', () => {
       expect(result.rawStats.magicalReductionBonus).toBe(BASE_STATS.magicalReductionBonus + 600);
     });
 
+    // effectId 1307(「魔法耐性」)のlv6 config includes [1,11324,400]: 最大HP+4%(単位1/10000)。
+    // 2026-12-04 PR #1との照合で、平坦加算にも%乗算にも振り分けられず無視されていたと判明。
+    it('routes 最大HP% (attrId 11324) to the final multiplier bucket, not a flat addend', () => {
+      const result = calculateRawStats(twoSlotModuleInput(5500303, 1307));
+
+      expect(result.phantomFinalPct.maxHp).toBe(400);
+      expect(result.rawStats.maxHp).toBe(BASE_STATS.maxHp);
+    });
+
     // effectId 1110(「筋力強化」、攻撃quality3=5500103)のlv6 config includes [1,11392,1880]:
     // 物理防御力無視(単位100=1%)。
     it('routes 物理防御力無視 (attrId 11392) to rawStats.physicalDefIgnoreBonus', () => {
@@ -1360,6 +1716,43 @@ describe('calculateRawStats', () => {
       const result = calculateRawStats(input);
 
       expect(result.rawStats.critDamageBonus).toBe(BASE_STATS.critDamageBonus + 728);
+    });
+
+    // イマジン「ガトグリフ」(id 3971)のbufPassiveEffects: [[3200038, [600,800],[780,1040],...,[1500,2000]]]。
+    // 「現在の型の筋力/知力/敏捷+{p1}、回復量+{p2}」(2026-12-04不具合報告: BuffId参照のため
+    // 未対応で無視されていた)。rank5 → [1500,2000]。stormBlade.mainStat === 'agility'。
+    it('routes ガトグリフ (buffId 3200038) to main stat % and healingPower', () => {
+      const input: CalculateRawStatsInput = {
+        ...baseInput(),
+        battleImagines: [3971, null],
+        imagineRanks: [5, 5],
+      };
+
+      const result = calculateRawStats(input);
+
+      // BASE_STATS.agility(15) * 1.15 = 17.25 → 整数切り捨てで17。他のメインステータスは対象外。
+      expect(result.rawStats.agility).toBe(17);
+      expect(result.rawStats.strength).toBe(BASE_STATS.strength);
+      expect(result.rawStats.intellect).toBe(BASE_STATS.intellect);
+      expect(result.rawStats.healingPower).toBe(BASE_STATS.healingPower + 2000);
+    });
+
+    // イマジン「天才甘藍大王」(id 3955)のbufPassiveEffects: [[3210130, [300,...],...,[750,750,560,...]]]。
+    // 常時効果「筋力/知力/敏捷+{p1}」はメインステータスだけでなく3ステータスすべてに掛かる
+    // (2026-12-04実測)。rank5 → p1=750(+7.5%)。戦闘中のランダム効果は対象外。
+    it('routes 天才甘藍大王 (buffId 3210130) to all three main stats %', () => {
+      const input: CalculateRawStatsInput = {
+        ...baseInput(),
+        battleImagines: [3955, null],
+        imagineRanks: [5, 5],
+      };
+
+      const result = calculateRawStats(input);
+
+      expect(result.rawStats.strength).toBe(Math.trunc(BASE_STATS.strength * 1.075));
+      expect(result.rawStats.intellect).toBe(Math.trunc(BASE_STATS.intellect * 1.075));
+      expect(result.rawStats.agility).toBe(Math.trunc(BASE_STATS.agility * 1.075));
+      expect(result.rawStats.healingPower).toBe(BASE_STATS.healingPower);
     });
 
     // 2026-08-12不具合報告: 会心ダメージ以外の"raw/100=%"系パッシブ(バリア強度/ブレイク効率/

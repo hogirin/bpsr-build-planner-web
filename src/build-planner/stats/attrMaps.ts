@@ -104,11 +104,6 @@ export interface TalentConditionalFinalPct {
   value: number;
 }
 
-// シールドファイターR1「HP強化」: 筋力が500以上なら最大HP+12%。
-export const TALENT_CONDITIONAL_FINAL_PCT: Partial<Record<number, TalentConditionalFinalPct>> = {
-  2206340: { thresholdStat: 'strength', threshold: 500, stat: 'maxHp', value: 1200 },
-};
-
 // アビリティ type=1 効果のうち、attrIdが「攻撃速度」の%finalバリアント(単位1/10000)のもの。
 // atkSpeedPercentはStatId(rawStats)ではなくDerivedStats側の値のため、TALENT_ATTR_TO_STAT/
 // IMAGINE_PCT_FINALには乗らず、deriveStats()への直接加算として個別に扱う
@@ -199,6 +194,104 @@ export const TALENT_FINAL_PCT_ADDEND_TO_STAT: Partial<
 > = {
   2200560: { stat: 'mastery', value: 600 },
   2201710: { stat: 'luck', value: 500 },
+};
+
+// アビリティ type=3 効果(BuffId参照)のうち、基礎ステータス(筋力/知力/敏捷等)の最終実数値が
+// 閾値以上の場合のみ有効になる効果(「〇〇がN ptに達すると、…」)。判定に使う実数値は
+// %ボーナス・能力共鳴まで適用済みの最終値(キャラクターパネルの表示値)。効果の反映先(kind):
+// - finalPctAddend: 会心/ファスト/幸運/器用さ/万能の最終%表示値への直接加算(finalPctAddendと
+//   同じ単位: 100 = 1%。TALENT_FINAL_PCT_ADDEND_TO_STATの条件付き版)。
+// - flat: rawStatsへの平坦加算(addStatと同じ経路・単位。会心ダメージ等の%系は100 = 1%。
+//   TALENT_FLAT_PCT_TO_STATの条件付き版)。
+// - atkSpeed: 攻撃速度への直接加算(%そのままの数値。atkSpeedPercentはrawStats/StatIdに
+//   存在しないため、TALENT_ATK_SPEED_FINAL_PCT_ATTR_IDのtype=1効果と同じatkSpeedFinalPctAddendに積む)。
+// - finalPct: 最大HP/攻撃力等の最終値への%乗算(IMAGINE_PCT_FINALと同じphantomFinalPctバケツ、
+//   単位1/10000。メインステータス変換後の値に一度だけ乗算される)。
+export type TalentThresholdEffect =
+  | { kind: 'finalPctAddend'; stat: StatId; value: number }
+  | { kind: 'flat'; stat: StatId; value: number }
+  | { kind: 'atkSpeed'; value: number }
+  | { kind: 'finalPct'; stat: FinalPctStatId; value: number };
+
+export interface TalentThresholdBonus {
+  conditionStat: StatId;
+  threshold: number;
+  effects: TalentThresholdEffect[];
+}
+
+// ヴァーダントオラクルR1アビリティ「万能の息吹」(talentId 539): 知力500pt以上で万能+4%。
+// ストームブレイドR1アビリティ「迅雷」(talentId 137): 敏捷500pt以上で会心ダメージ・幸運ダメージ
+// (幸運の一撃ダメージ倍率)+5%。
+// フロストメイジR1アビリティ「氷恵」(talentId 239): 知力500pt以上で氷属性ボーナス+5%
+// (ELEMENT_BONUS_STATと同じ属性ボーナス%への直接加算、単位100 = 1%)。
+// ディバインアーチャーR1アビリティ「機敏」(talentId 1134): 敏捷500pt以上で攻撃速度+5%。
+// シールドファイターR1アビリティ「HP強化」(talentId 1233): 筋力500pt以上で最大HP+12%
+// (ヘヴィガーディアン「癒しの砂」の最大HP+10%と同じ最終値乗算)。
+export const TALENT_THRESHOLD_BONUS: Partial<Record<number, TalentThresholdBonus>> = {
+  2202430: {
+    conditionStat: 'intellect',
+    threshold: 500,
+    effects: [{ kind: 'finalPctAddend', stat: 'versatility', value: 400 }],
+  },
+  2200390: {
+    conditionStat: 'agility',
+    threshold: 500,
+    effects: [
+      { kind: 'flat', stat: 'critDamageBonus', value: 500 },
+      { kind: 'flat', stat: 'luckyHitDamageBonus', value: 500 },
+    ],
+  },
+  2204360: {
+    conditionStat: 'intellect',
+    threshold: 500,
+    effects: [{ kind: 'flat', stat: 'iceBonus', value: 500 }],
+  },
+  2203340: {
+    conditionStat: 'agility',
+    threshold: 500,
+    effects: [{ kind: 'atkSpeed', value: 5 }],
+  },
+  2206340: {
+    conditionStat: 'strength',
+    threshold: 500,
+    effects: [{ kind: 'finalPct', stat: 'maxHp', value: 1200 }],
+  },
+};
+
+// アビリティ type=3 効果(BuffId参照)のうち、最終ファスト%が閾値(%)を超えた分1%につき、
+// 攻撃力の一定%を攻撃力最終値へ加算するもの(料理の攻撃力加算と同じく、適応力等の攻撃力アップ系
+// バフが乗らない最終値への加算。2026-11-28ユーザー確認)。判定に使うファスト%はHP変動・
+// ステ補正まで適用済みの最終値、加算量の基準は料理系の調整(適応力/料理加算)を含まない最終攻撃力で、
+// 整数に切り捨てる(いずれも2026-11-28ユーザー確認済み)。
+// ディバインアーチャーR2アビリティ「臣狼の爪」(talentId 1106): ファスト35%超過分1%につき
+// 攻撃力+0.2%。前半の「臣狼の会心でファスト+2%(5スタック)」は戦闘状態依存のため対象外。
+export interface TalentHasteExcessAtkBonus {
+  thresholdPercent: number;
+  atkPercentPerHastePercent: number;
+}
+export const TALENT_HASTE_EXCESS_ATK_BONUS: Partial<Record<number, TalentHasteExcessAtkBonus>> = {
+  2203070: { thresholdPercent: 35, atkPercentPerHastePercent: 0.2 },
+};
+
+// アビリティ type=3 効果(BuffId参照)のうち、会心/幸運等の最終%表示値(HP変動・鼓舞・
+// ステ補正等すべての調整が終わった後の値)への乗算ボーナス(単位: 1/10000、1200 → ×1.12)。
+// 同じステータスへの複数効果は係数を加算してから1回だけ乗算する(×(1 + Σvalue/10000)。
+// 2つ取得で×1.24であり×1.12×1.12ではない。2026-11-28実機計測: 会心7.2%→8.06%→8.92%、
+// 17.2%→19.26%→21.32%、幸運5%→4.5%→4%)。
+// ストームブレイドR2アビリティ「追撃の風・右刃」(talentId 106)/「追撃の風・左刃」(144):
+// 会心+12%・幸運-10%。BuffParは[1200, 1000]で、幸運の減少の符号はデータに無く説明文由来。
+// 日本語説明文の「一定確率で」は中国語原文「几率(=率)」の誤訳で、実際は常時効果。
+export const TALENT_FINAL_PCT_MULTIPLIER_TO_STAT: Partial<
+  Record<number, { stat: StatId; value: number }[]>
+> = {
+  2200080: [
+    { stat: 'crit', value: 1200 },
+    { stat: 'luck', value: -1000 },
+  ],
+  2200460: [
+    { stat: 'crit', value: 1200 },
+    { stat: 'luck', value: -1000 },
+  ],
 };
 
 // アビリティ type=3 効果(BuffId参照)のうち、型に関わらず常に適用される、基礎ステータス
@@ -449,6 +542,8 @@ export const EVO_PCT_ATTR_TO_STAT: Partial<Record<number, StatId>> = {
   11792: 'healingPower',
   11832: 'breakEfficiency',
   12632: 'bossDamageBonus',
+  // 魔法軽減(蒼海武器4枠選択式レアステータス)。MOD_ATTR_TO_STATと同じrawStats項目・単位(100=1%)。
+  12582: 'magicalReductionBonus',
   // 属性ボーナス%への直接加算(蒼海武器4枠選択式レアステータス・一部固定進化ステータス)。
   13112: 'fireBonus',
   13122: 'iceBonus',
@@ -584,10 +679,24 @@ export const IMAGINE_BUF_FLAT_STAT: Partial<Record<number, { stat: StatId; param
     3210180: { stat: 'critDamageBonus', paramIndex: 0 },
   };
 
-// 現在のクラス型に対応するメインステータスへの%ボーナス。
-// 3200038: p1が筋力/知力/敏捷+%、p2が回復量+%。
-export const IMAGINE_BUF_MAIN_STAT_PCT: Partial<Record<number, number>> = {
-  3200038: 0,
+// バトルイマジン パッシブ(BuffId参照)のうち、筋力/知力/敏捷への無条件の%乗算ボーナス
+// (IMAGINE_PCT_BASEと同じaddPctBonus経路・単位1/10000)。scope='current'は「現在の型の
+// 筋力/知力/敏捷」=メインステータス(profession.mainStat)のみ、scope='all'は筋力・知力・敏捷の
+// 3ステータスすべてに加算する。healingParamIndexがあれば、そのパラメータを回復力(healingPower、
+// "raw/100=%")へ加算する。
+// 3200038(ガトグリフ, id 3971): 「現在の型の筋力/知力/敏捷+{p1}、回復量+{p2}」(2026-12-04不具合報告で
+// 対応漏れが発覚)。
+// 3210130(天才甘藍大王, id 3955): 「筋力/知力/敏捷+{p1}」+戦闘中10秒ごとのランダム効果。常時効果の
+// p1のみを扱う(ランダム効果は戦闘中のみのため対象外)。実測で3ステータスすべてに掛かることを確認
+// (2026-12-04)。
+export const IMAGINE_BUF_MAIN_STAT_PCT: Partial<
+  Record<
+    number,
+    { scope: 'current' | 'all'; mainStatParamIndex: number; healingParamIndex?: number }
+  >
+> = {
+  3200038: { scope: 'current', mainStatParamIndex: 0, healingParamIndex: 1 },
+  3210130: { scope: 'all', mainStatParamIndex: 0 },
 };
 
 // バトルイマジン パッシブ(BuffId参照)のうち、攻撃速度/詠唱速度への無条件の直接加算。

@@ -33,6 +33,79 @@
   gap: 8px;
 }
 
+/* 祈願レベルの右端の上限解放スケジュールの「?」ボタン(日本語表示のときのみ) */
+.phantom-level-help {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
+.phantom-level-help img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.phantom-level-help:hover,
+.phantom-level-help--pinned {
+  opacity: 1;
+}
+
+.phantom-level-schedule {
+  font-size: 13px;
+}
+
+.phantom-level-schedule__title {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.phantom-level-schedule__table {
+  border-collapse: collapse;
+}
+
+.phantom-level-schedule__table td {
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
+.phantom-level-schedule__table td:first-child {
+  padding-left: 0;
+}
+
+.phantom-level-schedule__level {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.phantom-level-schedule__row--past {
+  color: #6a6a7a;
+}
+
+.phantom-level-schedule__row--current {
+  color: #f4a13a;
+}
+
+.phantom-level-schedule__badge {
+  font-size: 11px;
+}
+
+.phantom-level-schedule__note {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #8a8a9a;
+}
+
 .phantom-header-label {
   font-size: 13px;
   color: #9090a8;
@@ -40,8 +113,13 @@
   min-width: 5em;
 }
 
-.phantom-effect-summary-btn {
+.phantom-header-actions {
   margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.phantom-header-btn {
   background: #23232d;
   border: 1px solid #3a3a4a;
   color: #aaa;
@@ -52,9 +130,14 @@
   white-space: nowrap;
 }
 
-.phantom-effect-summary-btn:hover {
+.phantom-header-btn:hover:not(:disabled) {
   border-color: #f4a13a;
   color: #f4a13a;
+}
+
+.phantom-header-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .phantom-empty {
@@ -211,7 +294,7 @@
 
 /* ノード設定だけをスクロール領域にする。ノード効果(展開時)の高さ次第では
    ここに配分される高さが小さくなるが、ノード効果はユーザー側で折りたためる
-   (descOpen)ため、常時表示を優先する。 */
+   (開閉状態は保存され、縦幅が足りない画面では初回は閉じている)ため、常時表示を優先する。 */
 .phantom-right__scroll {
   flex: 1;
   min-height: 0;
@@ -289,6 +372,173 @@
   }
 }
 
+/* ボディ(またはphantom-empty)と、縦幅が足りない画面での右端のバー(phantom-side-bar)を横に並べる行 */
+.phantom-main {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.phantom-main > .phantom-body,
+.phantom-main > .phantom-empty {
+  min-width: 0;
+}
+
+/* 縦幅が足りない画面でヘッダーの代わりに置く右端のバー(PhantomPanel.tsxのsideBar)。
+   装備・モジュールパネルのDock(components.cssの.side-dock__actions)と同じ背景色・区切り線にし、
+   PhantomDockのボタン群の下に右ペインの開閉ボタンを並べる。
+   バー自体には z-index を付けない(右ペイン(オーバーレイ、z-index: 20)の中に表示される
+   因子設定ダイアログ等より、バーが手前に描かれてしまうため)。右ペインより手前に描く必要が
+   あるポップオーバー(.phantom-dock__popover)の側だけに z-index を持たせる。 */
+.phantom-side-bar {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 32px;
+  padding: 8px 0;
+  background: #1f1f28;
+  border-left: 1px solid #2a2a33;
+}
+
+.phantom-side-bar .phantom-right__collapse-toggle {
+  position: static;
+}
+
+/* 開閉ボタンがバー側にあるため、右ペイン内に開閉ボタン分の余白は不要 */
+.phantom-right--no-toggle .phantom-right__fixed {
+  padding-left: 8px;
+}
+
+.phantom-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.phantom-dock__item {
+  position: relative;
+}
+
+/* 枠の見た目はDockの開閉ボタン(.side-dock__toggle-icon)に揃える */
+.phantom-dock__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: #22222b;
+  border: 1px solid #4a4a58;
+  border-radius: 4px;
+  color: #a8a8b6;
+  cursor: pointer;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.5),
+    0 1px 2px rgba(0, 0, 0, 0.35);
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.phantom-dock__btn:hover,
+.phantom-dock__btn--open {
+  color: #f4a13a;
+  border-color: #f4a13a;
+}
+
+.phantom-dock__btn img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  display: block;
+}
+
+/* 心相投影ボタンの中身は潜在タブのアイコン(.build-planner__tab-phantom-icon)と同じく円形にし、
+   有効/無効は背景色(有効=青系・無効=暗い灰色)、未選択は破線の円で表す。 */
+.phantom-dock__template-icon {
+  display: block;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #143e69;
+  overflow: hidden;
+}
+
+.phantom-dock__btn .phantom-dock__template-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.phantom-dock__template-icon--off {
+  background: #37373d;
+}
+
+.phantom-dock__template-icon--empty {
+  background: transparent;
+  border: 1px dashed currentColor;
+}
+
+.phantom-dock__lv {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.phantom-dock__lv-label {
+  font-size: 7px;
+}
+
+.phantom-dock__lv-value {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.phantom-dock__list-icon {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+/* ボタンの左側に開くポップオーバー(見た目はDockのオーバーレイ .side-dock__panel に揃える)。
+   ドロップダウンと有効/無効スイッチ等は縦に並べる。
+   展開中の右ペイン(オーバーレイ、z-index: 20)に重なるため、それより手前に描く。 */
+.phantom-dock__popover {
+  position: absolute;
+  z-index: 25;
+  top: 0;
+  right: calc(100% + 8px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: max-content;
+  padding: 12px;
+  background: #22222b;
+  border: 1px solid #3a3a45;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+
+/* ラベル + 右に添える部品(上限解放スケジュールのボタン等)。 */
+.phantom-dock__popover-label-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.phantom-dock__popover-label {
+  font-size: 12px;
+  color: #9090a8;
+}
+
 /* ---- ノード効果エリア ---- */
 /* ノード効果(開閉可能)。下のノード設定(スクロール領域)との区切りがわかるよう、枠+ドロップ
    シャドウで少し浮いた表示にする(z-indexでスクロールするノード設定より手前に描く)。 */
@@ -342,9 +592,20 @@
   }
 }
 
+/* 縦幅が足りない画面(SHORT_HEIGHT_QUERYと同じ条件)では、開いたノード効果が右ペインの
+   大半を占めないよう、見出しを含めて画面の高さの半分程度までに抑え、収まらない内容は
+   ノード効果の中でスクロールさせる。 */
+@media (max-height: 500px) {
+  .phantom-desc-content {
+    max-height: calc(50vh - 24px);
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+}
+
 .phantom-desc-placeholder {
   color: #444;
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .phantom-desc-header {
@@ -375,7 +636,7 @@
 
 .phantom-desc-effect {
   color: #a0c8e0;
-  font-size: 17px;
+  font-size: 14px;
 }
 
 .phantom-desc-effect--buff {
@@ -385,19 +646,19 @@
 
 .phantom-desc-factor {
   color: #4a9af4;
-  font-size: 17px;
+  font-size: 14px;
   margin-top: 3px;
 }
 
 /* 因子名の下の因子タイプ/クラス/型の所属 */
 .phantom-desc-factor-meta {
   color: #8a8aa6;
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .phantom-desc-text {
   color: #7a7a9a;
-  font-size: 17px;
+  font-size: 14px;
   margin-top: 5px;
   line-height: 1.5;
 }
@@ -411,12 +672,12 @@
 }
 
 .phantom-desc-affixes__heading {
-  font-size: 14px;
+  font-size: 12px;
   color: #8a8a96;
 }
 
 .phantom-desc-affixes__effect {
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.5;
   color: #7a7a9a;
 }
@@ -678,20 +939,6 @@
   overflow: hidden;
 }
 
-@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
-  .draggable-dialog.phantom-factor-dialog {
-    position: fixed;
-    inset: 0;
-    width: auto;
-    height: auto;
-    max-width: none;
-    max-height: none;
-    min-width: 0;
-    min-height: 0;
-    border-radius: 0;
-  }
-}
-
 .phantom-factor-dialog .equipment-dialog__col-left {
   flex: 0 0 320px;
 }
@@ -734,6 +981,33 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+/* 因子タイプの選択(2択等)を、もう一方のタイプへ切り替えるボタン(プレビュー欄の右端) */
+.phantom-factor-dialog__type-switch {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
+  padding: 0;
+  background: #22222b;
+  border: 1px solid #4a4a58;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.phantom-factor-dialog__type-switch:hover {
+  border-color: #f4a13a;
+}
+
+.phantom-factor-dialog__type-switch img {
+  display: block;
+  width: 22px;
+  height: 22px;
 }
 
 .phantom-factor-dialog__slot-name {
@@ -841,46 +1115,44 @@
   flex-wrap: wrap;
 }
 
-.phantom-affix-slot__quality {
-  background: #1c1c24;
-  border: 1px solid #3a3a45;
-  border-radius: 3px;
-  color: #e8e6e1;
-  padding: 4px 6px;
-  font-size: 13px;
-}
-
+.phantom-affix-slot__quality,
+.phantom-affix-slot__quality-label,
 .phantom-affix-slot__value {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-}
-
-.phantom-affix-slot__input {
-  width: 90px;
   background: #1c1c24;
   border: 1px solid #3a3a45;
   border-radius: 3px;
   color: #e8e6e1;
   padding: 4px 6px;
   font-size: 13px;
-  text-align: right;
 }
 
-.phantom-affix-slot__input[readonly] {
-  color: #8a8a96;
+/* 品質の表示枠(表示のみ)。全品質名を同じセルに重ね、最も長い名前の幅で固定する。 */
+.phantom-affix-slot__quality-label {
+  display: inline-grid;
   background: #18181f;
 }
 
-.phantom-affix-slot__unit {
-  color: #c8c6c1;
+.phantom-affix-slot__quality-name {
+  grid-area: 1 / 1;
+  white-space: nowrap;
 }
 
-.phantom-affix-slot__range {
-  margin-left: 4px;
-  font-size: 11px;
-  color: #6a6a76;
+.phantom-affix-slot__value {
+  min-width: 120px;
+}
+
+/* 効果値のリスト: レアリティの見出しを小さく、選択肢(値)を字下げして見出しと区別する。 */
+.phantom-affix-slot__value-list .select-dropdown__group,
+.dropdown-sheet .dropdown-sheet__list.phantom-affix-slot__value-list .select-dropdown__group {
+  font-size: 0.82em;
+}
+
+.phantom-affix-slot__value-list .select-dropdown__option {
+  padding-left: 22px;
+}
+
+.dropdown-sheet .dropdown-sheet__list.phantom-affix-slot__value-list .select-dropdown__option {
+  padding-left: 28px;
 }
 
 .phantom-factor-dialog__affix-effects {

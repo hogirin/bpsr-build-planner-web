@@ -204,6 +204,20 @@ describe('deriveStats', () => {
     expect(hasteRealWithBonus).toBeGreaterThan(hasteRealWithoutBonus);
   });
 
+  it('exposes the nominal main stat -> atk conversion rate, not one back-calculated from the truncated bonus', () => {
+    const profession = PROFESSIONS.frostMage; // magical, mainStat=intellect, base 0.5
+    // 2249 × 0.5 = 1124.5, 2249 × 0.1 = 224.9 -> floor and sum = 1348 (1348 / 2249 ≈ 0.5993)
+    const raw: Record<StatId, number> = { ...zeroRaw(), intellect: 2249 };
+
+    const withoutBonus = deriveStats(raw, profession);
+    const withBonus = deriveStats(raw, profession, { matk: 0.1 });
+
+    expect(withoutBonus.mainStatAtkRate).toBe(0.5);
+    expect(withBonus.mainStatAtkRate).toBeCloseTo(0.6, 10);
+    expect(withBonus.magicalAtkMainStatBonus).toBe(1348);
+    expect(withBonus.enduranceMaxHpRate).toBe(profession.hpPerEndurancePoint);
+  });
+
   it('adds atkSpeedFinalPctAddend (e.g. divineArcher "迅射") directly on top of the haste-derived atkSpeedPercent', () => {
     const profession = PROFESSIONS.divineArcher;
     const raw: Record<StatId, number> = { ...zeroRaw(), agility: 200, haste: 500 };
@@ -351,5 +365,12 @@ describe('recalculateLuckyHitMultipliers', () => {
 
     expect(result.luckyHitDamageMultiplierPercent).toBeCloseTo(40 + 20 * 0.25 + 3);
     expect(result.luckyHitRecoveryMultiplierPercent).toBeCloseTo(40 + 20 * 0.25 + 1.5);
+  });
+
+  it('exposes the luck%-derived portion actually used, excluding the base 40% and flat bonuses', () => {
+    const result = recalculateLuckyHitMultipliers(20, 0.5, 300, 150);
+
+    expect(result.luckyHitDamageLuckConversionPercent).toBeCloseTo(20 * 0.75);
+    expect(result.luckyHitRecoveryLuckConversionPercent).toBeCloseTo(20 * 0.25);
   });
 });
